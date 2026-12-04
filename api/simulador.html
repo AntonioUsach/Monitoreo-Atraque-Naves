@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Monitoreo de Atraque Portuario — Etapa 2 (8 Defensas y Supabase)</title>
+  <title>Atraque Naves TGN — Monitoreo de Atraque Portuario</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -24,7 +24,10 @@
     .danger-glow {
       animation: pulse-danger 1.4s infinite;
     }
-    /* Estilos de barra de desplazamiento personalizada */
+    input[type="range"]:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
@@ -40,301 +43,477 @@
 </head>
 <body class="min-h-screen flex flex-col bg-slate-950 text-slate-100 selection:bg-cyan-500 selection:text-slate-950">
 
-  <!-- Encabezado Principal -->
-  <header class="border-b border-slate-800 bg-slate-900/90 backdrop-blur sticky top-0 z-30">
-    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-500/40 flex items-center justify-center text-cyan-400 font-bold text-lg shadow-inner">
-          ⚓
-        </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">Monitoreo de Atraque en Muelle</h1>
-            <span class="text-xs px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-medium">Etapa 2 · 8 Defensas + Supabase</span>
+  <!-- ===================== PANTALLA DE BIENVENIDA ===================== -->
+  <section id="welcomeScreen" class="min-h-screen flex items-center justify-center p-6 bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950">
+    <div class="max-w-lg w-full bg-slate-900/90 border border-slate-800 rounded-3xl p-8 sm:p-10 text-center shadow-2xl space-y-6">
+      <div class="w-16 h-16 mx-auto rounded-2xl bg-cyan-500/15 border border-cyan-500/40 flex items-center justify-center text-3xl shadow-inner">
+        ⚓
+      </div>
+      <div class="space-y-2">
+        <span class="inline-block text-xs px-3 py-1 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 font-semibold tracking-wide">
+          Atraque Naves TGN · Mejillones
+        </span>
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+          Monitoreo de Atraque Portuario
+        </h1>
+        <p class="text-sm sm:text-base text-slate-300 pt-1">
+          Bienvenido, haz clic en iniciar para comenzar
+        </p>
+      </div>
+      <div class="pt-2">
+        <button id="btnEnterApp" type="button" class="w-full sm:w-auto px-10 py-3.5 rounded-2xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-sm sm:text-base transition shadow-lg shadow-cyan-500/20">
+          Iniciar
+        </button>
+      </div>
+      <p class="text-[11px] text-slate-500">
+        Control de velocidad, ángulo, distancia, energía cinética distribuida y registro en Supabase (1 Hz)
+      </p>
+    </div>
+  </section>
+
+  <!-- ===================== APLICACIÓN PRINCIPAL ===================== -->
+  <div id="appShell" class="hidden min-h-screen flex flex-col">
+
+    <!-- Encabezado Principal con Pestañas y Botón Salir -->
+    <header class="border-b border-slate-800 bg-slate-900/95 backdrop-blur sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/40 flex items-center justify-center text-cyan-400 font-bold text-base">
+            ⚓
           </div>
-          <p class="text-xs text-slate-400">Control de Velocidad, Distancia, Ángulo y Registro por Segundo</p>
+          <div>
+            <h1 class="text-sm sm:text-base font-bold tracking-tight text-white leading-tight">Atraque Naves TGN</h1>
+            <p class="text-[11px] text-slate-400">Monitoreo de Atraque · 8 Defensas (D1–D8)</p>
+          </div>
+        </div>
+
+        <!-- Navegación por Pestañas -->
+        <nav class="flex flex-wrap items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800" aria-label="Navegación principal">
+          <button id="tabBtnSim" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-cyan-500 text-slate-950 shadow">
+            Simulador
+          </button>
+          <button id="tabBtnData" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:text-white hover:bg-slate-800/70">
+            Datos Registrados <span id="tabDataCount" class="ml-1 mono text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-cyan-300">0</span>
+          </button>
+          <button id="tabBtnLogs" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:text-white hover:bg-slate-800/70">
+            Logs de Fallas <span id="tabLogCount" class="ml-1 mono text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-amber-300">0</span>
+          </button>
+          <button id="tabBtnCatalog" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:text-white hover:bg-slate-800/70">
+            Lista de Fallas
+          </button>
+        </nav>
+
+        <!-- Estado Global, Sonido y Botón Salir (Presente en todas las pestañas) -->
+        <div class="flex items-center gap-2">
+          <div id="globalAlertBadge" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-semibold">
+            <span id="globalAlertDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="globalAlertText">APROXIMACIÓN SEGURA</span>
+          </div>
+          <button id="btnToggleAudio" type="button" title="Activar o silenciar alarma sonora" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-medium transition">
+            <span id="audioIcon">🔔</span>
+          </button>
+          <button id="btnExitApp" type="button" class="px-3 py-1.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 text-red-300 text-xs font-bold transition">
+            Salir
+          </button>
         </div>
       </div>
+    </header>
 
-      <!-- Estado Global, Conexión Supabase y Sonido -->
-      <div class="flex flex-wrap items-center gap-2">
-        <button id="btnOpenSupabaseConfig" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-emerald-300 flex items-center gap-1.5 transition">
-          <span id="dbStatusDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
-          <span id="dbStatusLabel">Supabase: Conectar / Demo</span>
-        </button>
-        <div id="globalAlertBadge" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-semibold">
-          <span id="globalAlertDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
-          <span id="globalAlertText">APROXIMACIÓN SEGURA</span>
+    <!-- Banner de Alerta Crítica (Se mantiene igual que la versión anterior) -->
+    <div id="alertBanner" class="hidden bg-red-600/95 text-white px-4 py-3 border-b border-red-400 shadow-lg">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 text-xs sm:text-sm font-semibold">
+          <span class="text-lg">⚠️</span>
+          <span id="alertBannerMsg">¡ALERTA DE MANIOBRA! Se ha detectado exceso en los límites seguros de atraque.</span>
         </div>
-        <button id="btnToggleAudio" type="button" title="Activar o silenciar alarma sonora" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-medium transition flex items-center gap-1.5">
-          <span id="audioIcon">🔔</span>
-          <span id="audioLabel" class="hidden sm:inline">Sonido Activo</span>
-        </button>
+        <span id="alertReasonBadge" class="px-2.5 py-1 rounded-lg bg-red-900/70 border border-red-300/40 text-xs mono font-bold">
+          EXCESO DETECTADO
+        </span>
       </div>
     </div>
-  </header>
 
-  <!-- Alerta de Exceso de Velocidad o Ángulo -->
-  <div id="alertBanner" class="hidden bg-red-600/95 text-white px-4 py-3 border-b border-red-400 shadow-lg">
-    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5 text-xs sm:text-sm font-semibold">
-        <span class="text-lg">⚠️</span>
-        <span id="alertBannerMsg">¡ALERTA DE MANIOBRA! Se ha detectado exceso en los límites seguros de atraque.</span>
+    <!-- Contenido Dinámico por Pestaña -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-5 space-y-5">
+
+      <!-- ===================== PESTAÑA 1: SIMULADOR ===================== -->
+      <section id="viewSim" class="space-y-5">
+
+        <!-- Barra de Control de Simulación y Resumen de Pre-Registro -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-lg flex flex-wrap items-center justify-between gap-4">
+          <div class="flex flex-wrap items-center gap-3">
+            <div id="simStateBadge" class="px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs font-bold flex items-center gap-2">
+              <span id="simStateDot" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+              <span id="simStateText">LISTO PARA INICIAR</span>
+            </div>
+            <div class="text-xs text-slate-300 flex flex-wrap items-center gap-2">
+              <span id="activeSessionSummary" class="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 text-slate-300">
+                Operador: <strong class="text-white">Sin registrar</strong> · Buque: <strong class="text-cyan-300">—</strong>
+              </span>
+              <span id="sampleCounterBadge" class="hidden">0 muestras (1 Hz)</span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btnStartSim" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition shadow flex items-center gap-1.5">
+              <span>▶</span>
+              <span>Iniciar Simulación</span>
+            </button>
+            <button id="btnPlayPause" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 transition flex items-center gap-1.5">
+              <span id="playPauseIcon">⏸</span>
+              <span id="playPauseText">Pausar</span>
+            </button>
+            <button id="btnFinishSim" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-500 hover:bg-indigo-400 text-white transition shadow flex items-center gap-1.5">
+              <span>⏹</span>
+              <span>Finalizar Simulación</span>
+            </button>
+            <button id="btnReset" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+              ↺ Reiniciar
+            </button>
+          </div>
+        </div>
+
+        <!-- 4 Tarjetas KPI: Velocidad, Distancia, Ángulo y Energía Cinética Distribuida -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+
+          <!-- 1. Velocidad -->
+          <div id="kpiCardSpeed" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between transition">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-slate-400">Velocidad de Atraque</span>
+              <span id="speedStatusPill" class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold">Normal (&le; 10 cm/s)</span>
+            </div>
+            <div class="my-2 flex items-baseline gap-2">
+              <span id="valSpeedAvg" class="text-3xl font-bold mono text-white">6.0</span>
+              <span class="text-xs text-slate-400 mono">cm/s</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800/80 text-xs">
+              <div><span class="text-slate-400">Proa:</span> <span id="valSpeedBow" class="mono font-semibold text-cyan-300">6.2</span></div>
+              <div><span class="text-slate-400">Popa:</span> <span id="valSpeedStern" class="mono font-semibold text-cyan-300">5.8</span></div>
+            </div>
+          </div>
+
+          <!-- 2. Distancia -->
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-slate-400">Distancia al Muelle</span>
+              <span id="zonePill" class="text-[11px] px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 font-semibold">En Aproximación</span>
+            </div>
+            <div class="my-2 flex items-baseline gap-2">
+              <span id="valDistAvg" class="text-3xl font-bold mono text-white">45.0</span>
+              <span class="text-xs text-slate-400 mono">metros</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800/80 text-xs">
+              <div><span class="text-slate-400">Proa:</span> <span id="valDistBow" class="mono font-semibold text-slate-200">44.5 m</span></div>
+              <div><span class="text-slate-400">Popa:</span> <span id="valDistStern" class="mono font-semibold text-slate-200">45.5 m</span></div>
+            </div>
+          </div>
+
+          <!-- 3. Ángulo -->
+          <div id="kpiCardAngle" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between transition">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-slate-400">Ángulo de Atraque (θ)</span>
+              <span id="angleStatusPill" class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold">Seguro (&le; 5.0°)</span>
+            </div>
+            <div class="my-2 flex items-baseline gap-2">
+              <span id="valAngle" class="text-3xl font-bold mono text-white">+1.0°</span>
+              <span class="text-xs text-slate-400" id="valOrientationText">Inclinado a Proa</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800/80 text-xs">
+              <div><span class="text-slate-400">Proa:</span> <span id="valAngleBow" class="mono font-semibold text-cyan-300">+1.0°</span></div>
+              <div><span class="text-slate-400">Popa:</span> <span id="valAngleStern" class="mono font-semibold text-cyan-300">-1.0°</span></div>
+            </div>
+          </div>
+
+          <!-- 4. Energía Cinética Distribuida en Defensas -->
+          <div id="kpiCardEnergy" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between transition">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-slate-400">Energía Cinética Distribuida</span>
+              <span id="energyDefCountPill" class="text-[11px] px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 font-semibold">En 4 defensas</span>
+            </div>
+            <div class="my-2 flex items-baseline gap-2">
+              <span id="valEnergyDist" class="text-3xl font-bold mono text-white">18.4</span>
+              <span class="text-xs text-slate-400 mono">kN·m / def.</span>
+            </div>
+            <div class="pt-2 border-t border-slate-800/80 text-xs flex items-center justify-between">
+              <span class="text-slate-400">Energía Total:</span>
+              <span id="valEnergyTotal" class="mono font-semibold text-cyan-300">73.6 kN·m</span>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Área Principal: Vista en Planta (8 cols) + Controles de Simulación (4 cols) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+          <!-- Vista en Planta del Buque y 8 Defensas -->
+          <div class="lg:col-span-8 bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between shadow-lg">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <h2 class="text-sm font-bold text-white flex items-center gap-2">
+                  <span>Vista en Planta del Buque y Frente de Atraque</span>
+                  <span class="text-[11px] px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 mono font-semibold">Muelle 139 m · 8 Defensas (D1–D8)</span>
+                </h2>
+                <p class="text-xs text-slate-400">Líneas láser de aproximación en proa y popa con reparto de energía sobre defensas</p>
+              </div>
+              <div class="flex items-center gap-3 text-[11px]">
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span>Normal</span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>Precaución</span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-red-500 inline-block"></span>Exceso Vel. / Ángulo</span>
+              </div>
+            </div>
+
+            <div class="relative w-full h-80 sm:h-96 rounded-xl overflow-hidden border border-slate-800 bg-slate-950">
+              <canvas id="berthCanvas" class="w-full h-full block"></canvas>
+            </div>
+          </div>
+
+          <!-- Controles de Velocidad, Ángulo y Distancia (bloqueable al simular) -->
+          <div class="lg:col-span-4 bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between space-y-4 shadow-lg">
+            <div class="space-y-4">
+              <div>
+                <h2 class="text-sm font-bold text-white mb-1">Parámetros de Atraque</h2>
+                <p class="text-xs text-slate-400">Varía velocidad y ángulo durante la maniobra. La distancia inicial queda fija al iniciar.</p>
+              </div>
+
+              <!-- Control 1: Velocidad -->
+              <div class="bg-slate-950/70 border border-slate-800/90 rounded-xl p-3.5 space-y-2">
+                <div class="flex justify-between items-center text-xs">
+                  <label for="sliderSpeed" class="text-slate-200 font-semibold">1. Velocidad de Aproximación</label>
+                  <span id="lblSliderSpeed" class="mono text-sm font-bold text-cyan-300">6.0 cm/s</span>
+                </div>
+                <input id="sliderSpeed" type="range" min="0" max="20" step="0.5" value="6.0" class="w-full accent-cyan-400 cursor-pointer" />
+                <div class="flex justify-between text-[11px] text-slate-500">
+                  <span>0 cm/s</span>
+                  <span class="text-amber-400/90">Máx. seguro: 10 cm/s</span>
+                  <span class="text-red-400/90">20 cm/s</span>
+                </div>
+              </div>
+
+              <!-- Control 2: Ángulo -->
+              <div class="bg-slate-950/70 border border-slate-800/90 rounded-xl p-3.5 space-y-2">
+                <div class="flex justify-between items-center text-xs">
+                  <label for="sliderAngle" class="text-slate-200 font-semibold">2. Ángulo de Atraque (θ)</label>
+                  <span id="lblSliderAngle" class="mono text-sm font-bold text-cyan-300">+1.0°</span>
+                </div>
+                <input id="sliderAngle" type="range" min="-12" max="12" step="0.5" value="1.0" class="w-full accent-cyan-400 cursor-pointer" />
+                <div class="flex justify-between text-[11px] text-slate-500">
+                  <span>-12° (Popa)</span>
+                  <span class="text-emerald-400/90">0° Paralelo (±5°)</span>
+                  <span>+12° (Proa)</span>
+                </div>
+              </div>
+
+              <!-- Control 3: Distancia Inicial (30 m a 150 m — se fija al iniciar) -->
+              <div class="bg-slate-950/70 border border-slate-800/90 rounded-xl p-3.5 space-y-2">
+                <div class="flex justify-between items-center text-xs">
+                  <label for="sliderInitialDistance" class="text-slate-200 font-semibold">3. Distancia Inicial (30–150 m)</label>
+                  <span id="lblSliderInitialDistance" class="mono text-sm font-bold text-cyan-300">45 m</span>
+                </div>
+                <input id="sliderInitialDistance" type="range" min="30" max="150" step="5" value="45" class="w-full accent-cyan-400 cursor-pointer" />
+                <div class="flex justify-between items-center text-[11px] text-slate-500">
+                  <span>30 m</span>
+                  <span id="distanceLockBadge" class="text-emerald-400/90 font-medium">Editable antes de iniciar</span>
+                  <span>150 m</span>
+                </div>
+              </div>
+
+              <!-- Resumen de Estado de Alerta -->
+              <div id="sideAlertBox" class="rounded-xl p-3 border border-emerald-500/30 bg-emerald-500/10 text-xs space-y-1 transition">
+                <div id="sideAlertTitle" class="font-bold text-emerald-300 flex items-center gap-1.5">
+                  <span>✓</span>
+                  <span>Parámetros dentro de rango</span>
+                </div>
+                <p id="sideAlertDesc" class="text-slate-300 leading-relaxed">
+                  Velocidad (&le; 10.0 cm/s) y ángulo (&le; ±5.0°) seguros para las 8 defensas y la losa del muelle.
+                </p>
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-slate-800 text-xs flex items-center justify-between text-slate-400">
+              <span>Último muestreo (1 Hz):</span>
+              <span id="lastSampleTime" class="mono text-cyan-300">En espera de inicio</span>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ===================== PESTAÑA 2: DATOS REGISTRADOS (SOLO LECTURA) ===================== -->
+      <section id="viewData" class="hidden space-y-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="text-base font-bold text-white">Datos Registrados — Tabla <code class="text-emerald-300 mono">registros_atraque</code></h2>
+                <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-semibold">Solo Lectura · Integridad Protegida</span>
+              </div>
+              <p class="text-xs text-slate-400 mt-0.5">
+                Los registros individuales no pueden modificarse para resguardar la integridad de la información antes y después de enviarse a Supabase.
+              </p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="totalStoredBadge" class="text-xs px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-cyan-300 mono font-semibold">0 filas</span>
+              <button id="btnRefreshSupabase" type="button" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition">
+                🔄 Sincronizar Supabase
+              </button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto border border-slate-800 rounded-xl">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-950 border-b border-slate-800 text-slate-400">
+                  <th class="py-2.5 px-3">Simulación / Seg</th>
+                  <th class="py-2.5 px-3">Usuario</th>
+                  <th class="py-2.5 px-3">Buque (Eslora / Peso)</th>
+                  <th class="py-2.5 px-3 text-right">Vel. Proa/Popa (cm/s)</th>
+                  <th class="py-2.5 px-3 text-right">Áng. Proa/Popa (°)</th>
+                  <th class="py-2.5 px-3 text-right">Dist. Proa/Popa (m)</th>
+                  <th class="py-2.5 px-3 text-right">Energía Distribuida (kN·m)</th>
+                  <th class="py-2.5 px-3">Estado del Atraque</th>
+                </tr>
+              </thead>
+              <tbody id="supabaseTableBody" class="divide-y divide-slate-800/70 mono">
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== PESTAÑA 3: LOGS DE FALLAS ===================== -->
+      <section id="viewLogs" class="hidden space-y-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base font-bold text-white">Logs de Fallas del Sistema</h2>
+              <p class="text-xs text-slate-400">Registro automático de incidentes técnicos u operacionales detectados en tiempo real durante el uso de la aplicación.</p>
+            </div>
+            <span id="logsSummaryBadge" class="text-xs px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-amber-300 mono font-semibold">0 eventos registrados</span>
+          </div>
+
+          <div class="overflow-x-auto border border-slate-800 rounded-xl">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-950 border-b border-slate-800 text-slate-400">
+                  <th class="py-2.5 px-3">Fecha y Hora</th>
+                  <th class="py-2.5 px-3">Código</th>
+                  <th class="py-2.5 px-3">Categoría</th>
+                  <th class="py-2.5 px-3">Falla Detectada</th>
+                  <th class="py-2.5 px-3">Detalle Técnico</th>
+                </tr>
+              </thead>
+              <tbody id="faultLogTableBody" class="divide-y divide-slate-800/70 mono">
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== PESTAÑA 4: LISTA DE FALLAS (CATÁLOGO) ===================== -->
+      <section id="viewCatalog" class="hidden space-y-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg space-y-4">
+          <div>
+            <h2 class="text-base font-bold text-white">Lista de Fallas Monitoreadas (Catálogo de Referencia)</h2>
+            <p class="text-xs text-slate-400">Matriz de las 7 fallas técnicas y operacionales tipificadas para el monitoreo de la aplicación Atraque Naves TGN.</p>
+          </div>
+
+          <div class="overflow-x-auto border border-slate-800 rounded-xl">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-950 border-b border-slate-800 text-slate-400">
+                  <th class="py-2.5 px-3">Código</th>
+                  <th class="py-2.5 px-3">Categoría</th>
+                  <th class="py-2.5 px-3">Falla Identificada</th>
+                  <th class="py-2.5 px-3">Causa Probable</th>
+                  <th class="py-2.5 px-3">Impacto Operacional</th>
+                </tr>
+              </thead>
+              <tbody id="faultCatalogBody" class="divide-y divide-slate-800/70">
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ===================== MODAL 1: PRE-REGISTRO ANTES DE SIMULAR ===================== -->
+  <div id="modalPreRegister" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 class="text-base font-bold text-white">Registro Previo de Maniobra</h3>
+          <p class="text-xs text-slate-400">Completa los datos del operador, tipo de buque y peso total de bodegas antes de iniciar la simulación.</p>
+        </div>
+        <button id="btnClosePreReg" type="button" class="text-slate-400 hover:text-white text-sm font-bold px-2 py-1">✕</button>
       </div>
-      <span id="alertReasonBadge" class="px-2.5 py-1 rounded-lg bg-red-900/70 border border-red-300/40 text-xs mono font-bold">
-        EXCESO DETECTADO
-      </span>
+
+      <div class="space-y-3.5 text-xs">
+        <div>
+          <label for="inputOperatorName" class="block font-semibold text-slate-200 mb-1">Usuario que realiza la simulación *</label>
+          <input id="inputOperatorName" type="text" placeholder="Ej: Juan Pérez — Supervisor Sitio 2" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-white focus:outline-none focus:border-cyan-400" />
+        </div>
+
+        <div>
+          <label for="selectVesselType" class="block font-semibold text-slate-200 mb-1">Tipo de Buque (determina el largo / eslora) *</label>
+          <select id="selectVesselType" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-white focus:outline-none focus:border-cyan-400">
+            <option value="Granelero Coastal|110|15000">1. Granelero Coastal (Mini-Bulker) — Eslora 110 m (Menor al muelle de 139 m)</option>
+            <option value="Granelero Handysize|175|35000">2. Granelero Handysize — Eslora 175 m (+36 m sobre el muelle)</option>
+            <option value="Granelero Supramax|200|58000" selected>3. Granelero Supramax — Eslora 200 m (+61 m sobre el muelle)</option>
+            <option value="Granelero Panamax|225|75000">4. Granelero Panamax — Eslora 225 m (+86 m sobre el muelle)</option>
+          </select>
+        </div>
+
+        <!-- Suma de Bodegas para Peso Total -->
+        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-slate-200">Peso por Bodegas (toneladas) — Suma automática</span>
+            <span class="mono text-[11px] text-cyan-300">Peso Total = Σ Bodegas</span>
+          </div>
+          <div class="grid grid-cols-5 gap-2">
+            <div>
+              <label for="hold1" class="block text-[10px] text-slate-400 mb-0.5">Bodega 1</label>
+              <input id="hold1" type="number" min="0" step="100" value="11000" class="hold-input w-full rounded-lg bg-slate-900 border border-slate-700 px-2 py-1.5 text-white mono text-xs" />
+            </div>
+            <div>
+              <label for="hold2" class="block text-[10px] text-slate-400 mb-0.5">Bodega 2</label>
+              <input id="hold2" type="number" min="0" step="100" value="12000" class="hold-input w-full rounded-lg bg-slate-900 border border-slate-700 px-2 py-1.5 text-white mono text-xs" />
+            </div>
+            <div>
+              <label for="hold3" class="block text-[10px] text-slate-400 mb-0.5">Bodega 3</label>
+              <input id="hold3" type="number" min="0" step="100" value="12000" class="hold-input w-full rounded-lg bg-slate-900 border border-slate-700 px-2 py-1.5 text-white mono text-xs" />
+            </div>
+            <div>
+              <label for="hold4" class="block text-[10px] text-slate-400 mb-0.5">Bodega 4</label>
+              <input id="hold4" type="number" min="0" step="100" value="12000" class="hold-input w-full rounded-lg bg-slate-900 border border-slate-700 px-2 py-1.5 text-white mono text-xs" />
+            </div>
+            <div>
+              <label for="hold5" class="block text-[10px] text-slate-400 mb-0.5">Bodega 5</label>
+              <input id="hold5" type="number" min="0" step="100" value="11000" class="hold-input w-full rounded-lg bg-slate-900 border border-slate-700 px-2 py-1.5 text-white mono text-xs" />
+            </div>
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-slate-800">
+            <label for="inputTotalWeight" class="font-semibold text-slate-300">Peso Total del Buque (toneladas) *</label>
+            <input id="inputTotalWeight" type="number" min="1" step="100" value="58000" class="w-36 rounded-lg bg-slate-900 border border-cyan-500/40 px-2.5 py-1.5 text-right text-cyan-300 font-bold mono" />
+          </div>
+        </div>
+
+        <p id="preRegErrorMsg" class="hidden text-red-400 font-semibold"></p>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+        <button id="btnCancelPreReg" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold border border-slate-700 transition">
+          Cancelar
+        </button>
+        <button id="btnConfirmPreReg" type="button" class="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold shadow transition">
+          Confirmar y Comenzar Simulación
+        </button>
+      </div>
     </div>
   </div>
 
-  <!-- Contenido Principal (Etapa 2) -->
-  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-5 space-y-5">
-
-    <!-- Barra Iniciadora del Simulador (Etapa 2) -->
-    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-lg flex flex-wrap items-center justify-between gap-4">
-      <div class="flex items-center gap-3">
-        <div id="simStateBadge" class="px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs font-bold flex items-center gap-2">
-          <span id="simStateDot" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
-          <span id="simStateText">LISTO PARA INICIAR</span>
-        </div>
-        <div class="text-xs text-slate-300">
-          <span>Registro cada <strong>1 segundo</strong>:</span>
-          <span id="sampleCounterBadge" class="ml-1.5 mono font-bold text-cyan-300 bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-800">0 muestras capturadas</span>
-        </div>
-      </div>
-
-      <div class="flex flex-wrap items-center gap-2">
-        <button id="btnStartSim" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition shadow flex items-center gap-1.5">
-          <span>🚀</span>
-          <span>Iniciar Simulación</span>
-        </button>
-        <button id="btnPlayPause" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 transition flex items-center gap-1.5">
-          <span id="playPauseIcon">⏸</span>
-          <span id="playPauseText">Pausar</span>
-        </button>
-        <button id="btnFinishSim" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-500 hover:bg-indigo-400 text-white transition shadow flex items-center gap-1.5">
-          <span>⏹</span>
-          <span>Finalizar y Guardar</span>
-        </button>
-        <button id="btnReset" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
-          ↺ Reiniciar (45 m)
-        </button>
-      </div>
-    </div>
-
-    <!-- 3 Indicadores Principales: Velocidad, Distancia y Ángulos (Proa y Popa) -->
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-      
-      <!-- 1. Velocidad de Aproximación -->
-      <div id="kpiCardSpeed" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between transition">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-medium text-slate-400">Velocidad de Atraque</span>
-          <span id="speedStatusPill" class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold">Normal (&le; 10 cm/s)</span>
-        </div>
-        <div class="my-2 flex items-baseline gap-2">
-          <span id="valSpeedAvg" class="text-3xl font-bold mono text-white">6.0</span>
-          <span class="text-xs text-slate-400 mono">cm/s</span>
-        </div>
-        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800/80 text-xs">
-          <div>
-            <span class="text-slate-400">Vel. Proa:</span>
-            <span id="valSpeedBow" class="mono font-semibold text-cyan-300 ml-1">6.2 cm/s</span>
-          </div>
-          <div>
-            <span class="text-slate-400">Vel. Popa:</span>
-            <span id="valSpeedStern" class="mono font-semibold text-cyan-300 ml-1">5.8 cm/s</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- 2. Distancia al Muelle -->
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-medium text-slate-400">Distancia al Muelle</span>
-          <span id="zonePill" class="text-[11px] px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 font-semibold">En Aproximación</span>
-        </div>
-        <div class="my-2 flex items-baseline gap-2">
-          <span id="valDistAvg" class="text-3xl font-bold mono text-white">45.0</span>
-          <span class="text-xs text-slate-400 mono">metros</span>
-        </div>
-        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800/80 text-xs">
-          <div>
-            <span class="text-slate-400">Dist. Proa:</span>
-            <span id="valDistBow" class="mono font-semibold text-slate-200 ml-1">34.5 m</span>
-          </div>
-          <div>
-            <span class="text-slate-400">Dist. Popa:</span>
-            <span id="valDistStern" class="mono font-semibold text-slate-200 ml-1">35.5 m</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- 3. Ángulo de Atraque (Proa y Popa) -->
-      <div id="kpiCardAngle" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between transition">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-medium text-slate-400">Ángulo de Atraque (θ)</span>
-          <span id="angleStatusPill" class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold">Seguro (&le; 5.0°)</span>
-        </div>
-        <div class="my-2 flex items-baseline gap-2">
-          <span id="valAngle" class="text-3xl font-bold mono text-white">+1.0°</span>
-          <span class="text-xs text-slate-400" id="valOrientationText">Inclinado a Proa</span>
-        </div>
-        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800/80 text-xs">
-          <div>
-            <span class="text-slate-400">Áng. Proa:</span>
-            <span id="valAngleBow" class="mono font-semibold text-cyan-300 ml-1">+1.0°</span>
-          </div>
-          <div>
-            <span class="text-slate-400">Áng. Popa:</span>
-            <span id="valAngleStern" class="mono font-semibold text-cyan-300 ml-1">-1.0°</span>
-          </div>
-        </div>
-      </div>
-
-    </div>
-
-    <!-- Área Central: Vista en Planta (8 Defensas y Líneas de Aproximación) + Controles -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-      
-      <!-- Vista en Planta del Buque y Muelle con 8 Defensas (8 columnas) -->
-      <div class="lg:col-span-8 bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between shadow-lg">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <div>
-            <h2 class="text-sm font-bold text-white flex items-center gap-2">
-              <span>Vista en Planta del Buque y Frente de Atraque</span>
-              <span class="text-[11px] px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 mono font-semibold">8 Defensas (D1–D8)</span>
-            </h2>
-            <p class="text-xs text-slate-400">Líneas de distancia láser de aproximación en Proa y Popa con lectura en tiempo real</p>
-          </div>
-          <div class="flex items-center gap-3 text-[11px]">
-            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span>Normal</span>
-            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>Precaución</span>
-            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-red-500 inline-block"></span>Exceso Vel. / Ángulo</span>
-          </div>
-        </div>
-
-        <!-- Lienzo 2D Vista en Planta -->
-        <div class="relative w-full h-80 sm:h-96 rounded-xl overflow-hidden border border-slate-800 bg-slate-950">
-          <canvas id="berthCanvas" class="w-full h-full block"></canvas>
-        </div>
-      </div>
-
-      <!-- Controles de Velocidad y Ángulo (4 columnas) -->
-      <div class="lg:col-span-4 bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between space-y-5 shadow-lg">
-        <div class="space-y-5">
-          <div>
-            <h2 class="text-sm font-bold text-white mb-1">Parámetros de Atraque</h2>
-            <p class="text-xs text-slate-400">Modifica la velocidad y el ángulo de acercamiento mientras se graba cada 1 segundo.</p>
-          </div>
-
-          <!-- Control 1: Velocidad de Atraque -->
-          <div class="bg-slate-950/70 border border-slate-800/90 rounded-xl p-4 space-y-2">
-            <div class="flex justify-between items-center text-xs">
-              <label for="sliderSpeed" class="text-slate-200 font-semibold">1. Velocidad de Aproximación</label>
-              <span id="lblSliderSpeed" class="mono text-sm font-bold text-cyan-300">6.0 cm/s</span>
-            </div>
-            <input id="sliderSpeed" type="range" min="0" max="20" step="0.5" value="6.0" class="w-full accent-cyan-400 cursor-pointer" />
-            <div class="flex justify-between text-[11px] text-slate-500">
-              <span>0 cm/s</span>
-              <span class="text-amber-400/90">Máx. seguro: 10 cm/s</span>
-              <span class="text-red-400/90">20 cm/s</span>
-            </div>
-          </div>
-
-          <!-- Control 2: Ángulo de Atraque -->
-          <div class="bg-slate-950/70 border border-slate-800/90 rounded-xl p-4 space-y-2">
-            <div class="flex justify-between items-center text-xs">
-              <label for="sliderAngle" class="text-slate-200 font-semibold">2. Ángulo de Atraque (θ)</label>
-              <span id="lblSliderAngle" class="mono text-sm font-bold text-cyan-300">+1.0°</span>
-            </div>
-            <input id="sliderAngle" type="range" min="-12" max="12" step="0.5" value="1.0" class="w-full accent-cyan-400 cursor-pointer" />
-            <div class="flex justify-between text-[11px] text-slate-500">
-              <span>-12° (Popa)</span>
-              <span class="text-emerald-400/90">0° Paralelo (Máx ±5°)</span>
-              <span>+12° (Proa)</span>
-            </div>
-          </div>
-
-          <!-- Control 3: Distancia Inicial de Atraque (30 m a 150 m) -->
-          <div class="bg-slate-950/70 border border-slate-800/90 rounded-xl p-4 space-y-2">
-            <div class="flex justify-between items-center text-xs">
-              <label for="sliderInitialDistance" class="text-slate-200 font-semibold">3. Distancia Inicial de Atraque</label>
-              <span id="lblSliderInitialDistance" class="mono text-sm font-bold text-cyan-300">45 m</span>
-            </div>
-            <input id="sliderInitialDistance" type="range" min="30" max="150" step="5" value="45" class="w-full accent-cyan-400 cursor-pointer" />
-            <div class="flex justify-between text-[11px] text-slate-500">
-              <span>30 m</span>
-              <span class="text-slate-400">Rango: 30 a 150 m</span>
-              <span>150 m</span>
-            </div>
-          </div>
-
-          <!-- Resumen de Estado de Alerta -->
-          <div id="sideAlertBox" class="rounded-xl p-3.5 border border-emerald-500/30 bg-emerald-500/10 text-xs space-y-1 transition">
-            <div id="sideAlertTitle" class="font-bold text-emerald-300 flex items-center gap-1.5">
-              <span>✓</span>
-              <span>Parámetros dentro de rango</span>
-            </div>
-            <p id="sideAlertDesc" class="text-slate-300 leading-relaxed">
-              Velocidad (&le; 10.0 cm/s) y ángulo (&le; ±5.0°) seguros para las 8 defensas y la losa del muelle.
-            </p>
-          </div>
-        </div>
-
-        <div class="pt-3 border-t border-slate-800 text-xs flex items-center justify-between text-slate-400">
-          <span>Último registro (1s):</span>
-          <span id="lastSampleTime" class="mono text-cyan-300">En espera de inicio</span>
-        </div>
-      </div>
-
-    </div>
-
-    <!-- Tabla de Base de Datos en Vivo (Supabase: registros_atraque) -->
-    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div class="flex items-center gap-2">
-            <h2 class="text-sm sm:text-base font-bold text-white">Tabla en Vivo de Supabase (<code class="text-emerald-300 mono">registros_atraque</code>)</h2>
-            <span id="totalStoredBadge" class="text-xs px-2 py-0.5 rounded-full bg-slate-800 text-cyan-300 mono">0 filas</span>
-          </div>
-          <p class="text-xs text-slate-400">Almacena y permite modificar en vivo los datos guardados de cada simulación (Proa/Popa).</p>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <button id="btnRefreshSupabase" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium transition">
-            🔄 Sincronizar Supabase
-          </button>
-          <button id="btnClearStored" type="button" class="px-3 py-1.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-red-300 border border-red-500/30 text-xs font-medium transition">
-            🗑️ Limpiar Vista
-          </button>
-        </div>
-      </div>
-
-      <div class="overflow-x-auto border border-slate-800 rounded-xl">
-        <table class="w-full text-left border-collapse text-xs">
-          <thead>
-            <tr class="bg-slate-950 border-b border-slate-800 text-slate-400">
-              <th class="py-2.5 px-3">Simulación / Seg</th>
-              <th class="py-2.5 px-3">Hora</th>
-              <th class="py-2.5 px-3 text-right">Vel. Proa (cm/s)</th>
-              <th class="py-2.5 px-3 text-right">Vel. Popa (cm/s)</th>
-              <th class="py-2.5 px-3 text-right">Áng. Proa (°)</th>
-              <th class="py-2.5 px-3 text-right">Áng. Popa (°)</th>
-              <th class="py-2.5 px-3 text-right">Dist. Proa (m)</th>
-              <th class="py-2.5 px-3 text-right">Dist. Popa (m)</th>
-              <th class="py-2.5 px-3">Estado del Atraque</th>
-              <th class="py-2.5 px-3 text-right">Modificar en Vivo</th>
-            </tr>
-          </thead>
-          <tbody id="supabaseTableBody" class="divide-y divide-slate-800/70 mono">
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-  </main>
-
-  <!-- MODAL AL FINALIZAR LA SIMULACIÓN: ¿Deseas guardar el registro en Supabase? -->
-  <div id="modalConfirmSave" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+  <!-- ===================== MODAL 2: CIERRE DE SIMULACIÓN (GUARDAR BD / ENVIAR EXCEL CSV) ===================== -->
+  <div id="modalConfirmSave" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-4">
       <div class="flex items-start justify-between gap-3">
         <div class="flex items-center gap-3">
@@ -342,35 +521,36 @@
             💾
           </div>
           <div>
-            <h3 class="text-base font-bold text-white">Simulación Finalizada — ¿Guardar registro en Supabase?</h3>
-            <p class="text-xs text-slate-400">Se capturaron lecturas cada 1 segundo de velocidad, ángulo, distancia (Proa/Popa) y estado del atraque.</p>
+            <h3 class="text-base font-bold text-white">Simulación Finalizada</h3>
+            <p class="text-xs text-slate-400">Asigna un nombre al registro y elige si deseas descargar Excel, guardar en base de datos o hacer ambas acciones.</p>
           </div>
         </div>
-        <span id="modalSampleCount" class="mono text-xs px-2.5 py-1 rounded-lg bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 font-semibold">
-          0 muestras
-        </span>
+        <button id="btnCloseSaveModal" type="button" class="text-slate-400 hover:text-white text-sm font-bold px-2 py-1">✕</button>
       </div>
 
-      <!-- Nombre asignado a la simulación -->
-      <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5 space-y-1.5">
-        <label for="inputCustomSimName" class="block text-xs font-semibold text-slate-300">
-          Nombre o Identificador de la Simulación:
-        </label>
-        <div class="flex items-center gap-2">
-          <input id="inputCustomSimName" type="text" placeholder="Ej: Maniobra Buque Tanque Sitio 2, SIM-101..." class="flex-1 rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white mono focus:outline-none focus:border-cyan-400" />
-          <span class="text-[11px] text-slate-500 whitespace-nowrap">Columna <code>simulacion_id</code></span>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 space-y-1">
+          <label for="inputCustomSimName" class="block font-semibold text-slate-300">Nombre de la Simulación *</label>
+          <input id="inputCustomSimName" type="text" placeholder="Ej: Maniobra Sitio 2 - Defensa 5" class="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-white mono focus:outline-none focus:border-cyan-400" />
+        </div>
+        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 space-y-1">
+          <label for="inputEmailDest" class="block font-semibold text-slate-300">Correo electrónico de destino (para enviar Excel CSV)</label>
+          <input id="inputEmailDest" type="email" placeholder="ejemplo@tgn.cl" class="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-white mono focus:outline-none focus:border-cyan-400" />
         </div>
       </div>
 
-      <div class="bg-slate-950 border border-slate-800 rounded-xl max-h-56 overflow-y-auto">
+      <p id="saveModalError" class="hidden text-xs text-red-400 font-semibold"></p>
+
+      <!-- Vista previa de muestras capturadas -->
+      <div class="bg-slate-950 border border-slate-800 rounded-xl max-h-48 overflow-y-auto">
         <table class="w-full text-left border-collapse text-[11px] mono">
           <thead class="sticky top-0 bg-slate-900 text-slate-400 border-b border-slate-800">
             <tr>
               <th class="py-2 px-2.5">Seg</th>
-              <th class="py-2 px-2.5 text-right">Vel Proa / Popa</th>
-              <th class="py-2 px-2.5 text-right">Áng Proa / Popa</th>
-              <th class="py-2 px-2.5 text-right">Dist Proa / Popa</th>
-              <th class="py-2 px-2.5">Estado del Atraque</th>
+              <th class="py-2 px-2.5 text-right">Vel Proa/Popa</th>
+              <th class="py-2 px-2.5 text-right">Dist Proa/Popa</th>
+              <th class="py-2 px-2.5 text-right">E. Dist. (kN·m)</th>
+              <th class="py-2 px-2.5">Estado</th>
             </tr>
           </thead>
           <tbody id="modalPreviewBody" class="divide-y divide-slate-800/60">
@@ -378,102 +558,113 @@
         </table>
       </div>
 
-      <div class="flex flex-wrap items-center justify-end gap-2.5 pt-2 border-t border-slate-800">
-        <button id="btnDiscardSim" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold border border-slate-700 transition">
-          No guardar (Descartar)
+      <!-- Tres botones principales solicitados -->
+      <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-end gap-2.5 pt-2 border-t border-slate-800">
+        <button id="btnDownloadExcelOnly" type="button" class="px-4 py-2.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 text-xs font-bold border border-sky-500/40 transition">
+          Descargar Excel
         </button>
-        <button id="btnConfirmSaveSupabase" type="button" class="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold shadow transition">
-          ✓ Sí, Guardar en Supabase
+        <button id="btnSaveOnlyDb" type="button" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-bold border border-slate-600 transition">
+          Guardar en base de datos
         </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL CONFIGURACIÓN DE CREDENCIALES SUPABASE -->
-  <div id="modalSupabaseConfig" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold text-white">Conectar Proyecto de Supabase</h3>
-        <button id="btnCloseSupabaseConfig" type="button" class="text-slate-400 hover:text-white text-sm font-bold px-2 py-1">✕</button>
-      </div>
-      <p class="text-xs text-slate-400">
-        Pega la URL y la clave <code class="text-cyan-300">anon public</code> de tu proyecto Supabase para almacenar y editar directamente en tu tabla <code class="text-emerald-300">registros_atraque</code>.
-      </p>
-      <div class="space-y-3">
-        <div>
-          <label for="inputSupabaseUrl" class="block text-xs font-medium text-slate-300 mb-1">Supabase Project URL</label>
-          <input id="inputSupabaseUrl" type="url" placeholder="https://xxxx.supabase.co" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white mono" />
-        </div>
-        <div>
-          <label for="inputSupabaseKey" class="block text-xs font-medium text-slate-300 mb-1">Supabase Anon Public Key</label>
-          <input id="inputSupabaseKey" type="password" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white mono" />
-        </div>
-      </div>
-      <div class="flex justify-end gap-2 pt-2 border-t border-slate-800">
-        <button id="btnSaveSupabaseConfig" type="button" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition">
-          Guardar y Conectar
+        <button id="btnDownloadAndSaveDb" type="button" class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold shadow transition">
+          Descargar Excel y guardar base de datos
         </button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL PARA MODIFICAR UN REGISTRO EN VIVO EN SUPABASE -->
-  <div id="modalEditRow" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="text-sm font-bold text-white">Modificar Registro en Vivo (Supabase)</h3>
-        <button id="btnCloseEditModal" type="button" class="text-slate-400 hover:text-white text-sm font-bold">✕</button>
-      </div>
-      <div class="grid grid-cols-2 gap-3 text-xs">
-        <div>
-          <label for="editVelBow" class="block text-slate-400 mb-1">Vel. Proa (cm/s)</label>
-          <input id="editVelBow" type="number" step="0.1" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-white mono" />
+  <!-- ===================== MODAL 3: AVISO SIN CONEXIÓN SUPABASE ===================== -->
+  <div id="modalNoSupabase" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-amber-500/50 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 shrink-0 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-lg">
+          ⚠️
         </div>
-        <div>
-          <label for="editVelStern" class="block text-slate-400 mb-1">Vel. Popa (cm/s)</label>
-          <input id="editVelStern" type="number" step="0.1" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-white mono" />
-        </div>
-        <div>
-          <label for="editAngBow" class="block text-slate-400 mb-1">Ángulo Proa (°)</label>
-          <input id="editAngBow" type="number" step="0.1" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-white mono" />
-        </div>
-        <div>
-          <label for="editAngStern" class="block text-slate-400 mb-1">Ángulo Popa (°)</label>
-          <input id="editAngStern" type="number" step="0.1" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-white mono" />
-        </div>
-        <div>
-          <label for="editDistBow" class="block text-slate-400 mb-1">Dist. Proa (m)</label>
-          <input id="editDistBow" type="number" step="0.1" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-white mono" />
-        </div>
-        <div>
-          <label for="editDistStern" class="block text-slate-400 mb-1">Dist. Popa (m)</label>
-          <input id="editDistStern" type="number" step="0.1" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-white mono" />
-        </div>
-        <div class="col-span-2">
-          <label for="editStatus" class="block text-slate-400 mb-1">Estado del Atraque</label>
-          <select id="editStatus" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-2 text-white mono">
-            <option value="APROXIMACION_SEGURA">APROXIMACION_SEGURA</option>
-            <option value="PRECAUCION">PRECAUCION</option>
-            <option value="ALERTA_EXCESO_VELOCIDAD">ALERTA_EXCESO_VELOCIDAD</option>
-            <option value="ALERTA_EXCESO_ANGULO">ALERTA_EXCESO_ANGULO</option>
-            <option value="ALERTA_EXCESO_VELOCIDAD_Y_ANGULO">ALERTA_EXCESO_VELOCIDAD_Y_ANGULO</option>
-          </select>
+        <div class="space-y-1">
+          <h3 class="text-base font-bold text-white">Sin conexión con Supabase</h3>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            Actualmente no existe conexión activa con el servidor de <strong>Supabase</strong>. Los registros de la simulación solo podrán conservarse de manera local descargando el archivo <strong>Excel (CSV)</strong> al finalizar.
+          </p>
         </div>
       </div>
-      <div class="flex justify-end gap-2 pt-2 border-t border-slate-800">
-        <button id="btnSaveEditedRow" type="button" class="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold transition">
-          Actualizar en Supabase
+      <div class="flex justify-end pt-2 border-t border-slate-800">
+        <button id="btnCloseNoSupabase" type="button" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition shadow">
+          Entendido
         </button>
       </div>
     </div>
   </div>
 
-  <!-- Toast -->
-  <div id="toastBox" class="fixed bottom-4 right-4 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 border border-emerald-500/50 text-emerald-200 text-xs font-medium shadow-2xl">
+  <!-- Toast de Notificación -->
+  <div id="toastBox" class="fixed bottom-4 right-4 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 border border-cyan-500/50 text-cyan-200 text-xs font-medium shadow-2xl">
     <span id="toastText">Listo</span>
   </div>
 
   <script>
+    // =========================================================================
+    // CONFIGURACIÓN DE CONEXIÓN POR CÓDIGO (SUPABASE)
+    // No se muestra en la interfaz gráfica. Pega aquí la URL y el anon key
+    // de tu proyecto en Supabase para activar el guardado en la nube.
+    // =========================================================================
+    const APP_CONNECTION_CONFIG = {
+      SUPABASE_URL: "https://mpsofjamgoqikjcykwij.supabase.co",          // Ej: "https://xxxx.supabase.co"
+      SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1wc29mamFtZ29xaWtqY3lrd2lqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM4ODQwNzgsImV4cCI6MjEwOTQ2MDA3OH0.Tmuzlg3Y9K-xp3unv_jDg91moF6862LJOawS7pUA-BE"      // Clave pública anon de Supabase
+    };
+
+    // Catálogo oficial de las 7 fallas del sistema (sin falla de correo)
+    const FAULT_CATALOG = [
+      {
+        code: "ERR-01",
+        category: "Conexión y Supabase",
+        title: "Fallo de conexión o credenciales inválidas",
+        cause: "URL o anon key mal configuradas en código o variables de entorno de Vercel.",
+        impact: "Los registros no llegan al servidor (HTTP 401/403) y quedan solo en memoria local."
+      },
+      {
+        code: "ERR-02",
+        category: "Conexión y Supabase",
+        title: "Rechazo por permisos RLS o desfase de columnas",
+        cause: "Política Row Level Security restrictiva o columna nueva (ej. energía cinética) no creada en registros_atraque.",
+        impact: "Supabase rechaza el lote completo (HTTP 400/403) y la maniobra no queda respaldada."
+      },
+      {
+        code: "ERR-03",
+        category: "Red en Muelle",
+        title: "Caída de internet o timeout al finalizar",
+        cause: "Pérdida de señal Wi-Fi/4G en el muelle o timeout serverless en Vercel con lotes extensos.",
+        impact: "Error de red al guardar y riesgo de pérdida del lote si no se reintenta."
+      },
+      {
+        code: "ERR-04",
+        category: "Muestreo (1 Hz)",
+        title: "Desfase o pérdida de segundos en segundo plano",
+        cause: "El navegador pausa o ralentiza setInterval(1000ms) al minimizar pestaña o bloquear pantalla.",
+        impact: "Huecos en la secuencia temporal (1 Hz) que rompen la trazabilidad continua."
+      },
+      {
+        code: "ERR-05",
+        category: "Estado y Memoria",
+        title: "Pérdida de datos por recarga accidental",
+        cause: "Refresco o cierre de pestaña antes de confirmar el guardado de una simulación en curso.",
+        impact: "Se pierde el historial temporal en RAM antes de enviarse a Supabase."
+      },
+      {
+        code: "ERR-06",
+        category: "Física y Controles",
+        title: "Alteración de distancia o datos inconsistentes",
+        cause: "Intento de simular sin usuario, peso total <= 0 o intento de modificar distancia durante la maniobra.",
+        impact: "Cálculos físicos erróneos de energía cinética o registros inválidos para auditoría."
+      },
+      {
+        code: "ERR-07",
+        category: "Alertas y Dispositivo",
+        title: "Alarma sonora bloqueada por el navegador",
+        cause: "Política de autoplay del navegador mantiene suspendido AudioContext o equipo en silencio.",
+        impact: "La alerta visual roja se muestra, pero el operador no escucha la señal sonora."
+      }
+    ];
+
+    // ================== ESTADO GLOBAL DE LA APP ==================
     const state = {
       started: false,
       running: false,
@@ -486,28 +677,131 @@
       warnSpeedCms: 8.0,
       maxSafeAngleDeg: 5.0,
       warnAngleDeg: 3.5,
+      operatorName: "",
+      vesselType: "Granelero Supramax",
+      vesselLengthM: 200,
+      totalWeightTon: 58000,
       currentSimId: "SIM-101",
       elapsedSeconds: 0,
+      lastSampleTimestampMs: 0,
       currentRunSamples: [],
       storedRows: [],
-      editingRowId: null,
-      supabaseUrl: "",
-      supabaseKey: ""
+      faultLogs: []
     };
 
     let sampleIntervalId = null;
+    let audioCtx = null;
+    let lastBeepTime = 0;
 
     function showToast(msg) {
       const box = document.getElementById("toastBox");
       document.getElementById("toastText").textContent = msg;
       box.classList.remove("hidden");
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => box.classList.add("hidden"), 3000);
+      window._toastTimer = setTimeout(() => box.classList.add("hidden"), 3200);
     }
 
+    // ================== REGISTRO DE LOGS DE FALLAS ==================
+    function registerFaultLog(code, detail) {
+      const ref = FAULT_CATALOG.find((f) => f.code === code) || {
+        code,
+        category: "Sistema",
+        title: "Falla general"
+      };
+      const nowStr = new Date().toLocaleString("es-CL", { hour12: false });
+      state.faultLogs.unshift({
+        timestamp: nowStr,
+        code: ref.code,
+        category: ref.category,
+        title: ref.title,
+        detail
+      });
+      renderFaultLogs();
+    }
+
+    function renderFaultLogs() {
+      const tbody = document.getElementById("faultLogTableBody");
+      const countEl = document.getElementById("tabLogCount");
+      const summaryEl = document.getElementById("logsSummaryBadge");
+      countEl.textContent = String(state.faultLogs.length);
+      summaryEl.textContent = `${state.faultLogs.length} eventos registrados`;
+      tbody.innerHTML = "";
+
+      if (state.faultLogs.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-500">Sin fallas registradas hasta el momento. El log está limpio.</td></tr>`;
+        return;
+      }
+
+      state.faultLogs.forEach((l) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td class="py-2 px-3 text-slate-400 whitespace-nowrap">${l.timestamp}</td>
+          <td class="py-2 px-3"><span class="px-2 py-0.5 rounded bg-red-500/20 text-red-300 font-bold">${l.code}</span></td>
+          <td class="py-2 px-3 text-slate-300">${l.category}</td>
+          <td class="py-2 px-3 text-white font-semibold">${l.title}</td>
+          <td class="py-2 px-3 text-slate-300">${l.detail}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderFaultCatalog() {
+      const tbody = document.getElementById("faultCatalogBody");
+      tbody.innerHTML = "";
+      FAULT_CATALOG.forEach((f) => {
+        const tr = document.createElement("tr");
+        tr.className = "hover:bg-slate-950/60";
+        tr.innerHTML = `
+          <td class="py-2.5 px-3 mono font-bold text-cyan-300 whitespace-nowrap">${f.code}</td>
+          <td class="py-2.5 px-3 text-slate-300 font-medium">${f.category}</td>
+          <td class="py-2.5 px-3 text-white font-semibold">${f.title}</td>
+          <td class="py-2.5 px-3 text-slate-400">${f.cause}</td>
+          <td class="py-2.5 px-3 text-slate-300">${f.impact}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // ================== AUDIO DE ALERTA ==================
+    function playAlertBeep(isCritical) {
+      if (!state.audioEnabled || !state.running) return;
+      const now = performance.now();
+      const cooldown = isCritical ? 950 : 2200;
+      if (now - lastBeepTime < cooldown) return;
+      lastBeepTime = now;
+
+      try {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass) audioCtx = new AudioContextClass();
+        }
+        if (!audioCtx) return;
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {
+            registerFaultLog("ERR-07", "AudioContext suspendido por política del navegador durante alerta activa.");
+          });
+        }
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = isCritical ? "sawtooth" : "sine";
+        osc.frequency.setValueAtTime(isCritical ? 860 : 520, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + (isCritical ? 0.26 : 0.15));
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + (isCritical ? 0.28 : 0.16));
+      } catch (e) {
+        registerFaultLog("ERR-07", "No se pudo reproducir la alarma sonora: " + (e.message || "bloqueo de audio"));
+      }
+    }
+
+    // ================== CÁLCULOS FÍSICOS Y ENERGÍA CINÉTICA DISTRIBUIDA ==================
     function computeMetrics() {
       const rad = (state.angleDeg * Math.PI) / 180;
-      const deltaD = Math.sin(rad) * 30;
+      const halfSpan = Math.max(20, state.vesselLengthM * 0.18);
+      const deltaD = Math.sin(rad) * halfSpan;
+
       const distBow = Math.max(0, state.distanceM - deltaD);
       const distStern = Math.max(0, state.distanceM + deltaD);
 
@@ -519,6 +813,25 @@
 
       const maxSpeed = Math.max(speedBow, speedStern);
       const absAngle = Math.abs(state.angleDeg);
+
+      // Energía cinética total (PIANC): E = 0.5 * M(ton) * v(m/s)^2 * C  (en kN·m)
+      const vMs = maxSpeed / 100.0;
+      const piancFactor = absAngle > 3.0 ? 0.52 : 0.68;
+      const totalEnergyKnm = 0.5 * state.totalWeightTon * (vMs * vMs) * piancFactor;
+
+      // Cantidad de defensas que absorben la energía según ángulo y largo del buque (de 1 a 8 defensas)
+      let activeFenders = 4;
+      if (absAngle >= 6.0) {
+        activeFenders = 1; // Impacto concentrado (ej. Defensa N° 5)
+      } else if (absAngle >= 3.5) {
+        activeFenders = 2;
+      } else if (absAngle >= 1.5) {
+        activeFenders = 4;
+      } else {
+        activeFenders = state.vesselLengthM >= 220 ? 6 : 5;
+      }
+      const distributedEnergyKnm = totalEnergyKnm / activeFenders;
+
       const speedExceeded = maxSpeed > state.maxSafeSpeedCms;
       const angleExceeded = absAngle > state.maxSafeAngleDeg;
       const speedWarn = !speedExceeded && maxSpeed > state.warnSpeedCms;
@@ -540,36 +853,78 @@
         statusLabel = "PRECAUCION";
       }
 
-      return { distBow, distStern, speedBow, speedStern, angleBow, angleStern, maxSpeed, speedExceeded, angleExceeded, speedWarn, angleWarn, status, statusLabel };
+      return {
+        distBow,
+        distStern,
+        speedBow,
+        speedStern,
+        angleBow,
+        angleStern,
+        maxSpeed,
+        totalEnergyKnm,
+        distributedEnergyKnm,
+        activeFenders,
+        speedExceeded,
+        angleExceeded,
+        speedWarn,
+        angleWarn,
+        status,
+        statusLabel
+      };
+    }
+
+    // ================== MUESTREO 1 HZ Y CONTROL DE DISTANCIA BLOQUEADA ==================
+    function setDistanceSliderLocked(locked) {
+      const slider = document.getElementById("sliderInitialDistance");
+      const badge = document.getElementById("distanceLockBadge");
+      slider.disabled = locked;
+      if (locked) {
+        badge.textContent = "Fija durante la simulación";
+        badge.className = "text-amber-400 font-semibold";
+      } else {
+        badge.textContent = "Editable antes de iniciar";
+        badge.className = "text-emerald-400/90 font-medium";
+      }
     }
 
     function captureOneSecondSample() {
       if (!state.running) return;
+      const nowMs = Date.now();
+      if (state.lastSampleTimestampMs > 0 && (nowMs - state.lastSampleTimestampMs) > 2200) {
+        registerFaultLog("ERR-04", `Desfase detectado en muestreo 1 Hz (${((nowMs - state.lastSampleTimestampMs) / 1000).toFixed(1)} s entre muestras).`);
+      }
+      state.lastSampleTimestampMs = nowMs;
       state.elapsedSeconds += 1;
+
       const m = computeMetrics();
       const nowTime = new Date().toLocaleTimeString("es-CL", { hour12: false });
 
       const sample = {
-        id: Date.now() + Math.floor(Math.random() * 1000),
         simulacion_id: state.currentSimId,
         segundo: state.elapsedSeconds,
         hora: nowTime,
+        usuario_simulador: state.operatorName,
+        tipo_buque: state.vesselType,
+        eslora_m: state.vesselLengthM,
+        peso_total_ton: state.totalWeightTon,
         velocidad_proa_cms: +m.speedBow.toFixed(2),
         velocidad_popa_cms: +m.speedStern.toFixed(2),
         angulo_proa_deg: m.angleBow,
         angulo_popa_deg: m.angleStern,
         distancia_proa_m: +m.distBow.toFixed(2),
         distancia_popa_m: +m.distStern.toFixed(2),
+        energia_cinetica_distribuida_knm: +m.distributedEnergyKnm.toFixed(2),
         estado_atraque: m.statusLabel
       };
 
       state.currentRunSamples.push(sample);
-      document.getElementById("sampleCounterBadge").textContent = `${state.currentRunSamples.length} muestras capturadas (1s)`;
-      document.getElementById("lastSampleTime").textContent = `Seg ${sample.segundo}s (${nowTime}) — ${sample.estado_atraque}`;
+      document.getElementById("sampleCounterBadge").textContent = `${state.currentRunSamples.length} muestras (1 Hz)`;
+      document.getElementById("lastSampleTime").textContent = `Seg ${sample.segundo}s (${nowTime}) — ${sample.energia_cinetica_distribuida_knm} kN·m/def`;
     }
 
     function startSamplingTimer() {
       if (sampleIntervalId) clearInterval(sampleIntervalId);
+      state.lastSampleTimestampMs = Date.now();
       sampleIntervalId = setInterval(captureOneSecondSample, 1000);
     }
 
@@ -580,42 +935,51 @@
       }
     }
 
-    function startSimulation() {
-      if (!state.started || state.distanceM <= 0.2) {
-        state.distanceM = state.initialDistanceM;
-        state.elapsedSeconds = 0;
-        state.currentRunSamples = [];
-        state.currentSimId = "SIM-" + String(Math.floor(100 + Math.random() * 900));
-      }
+    function beginRegisteredSimulation() {
+      state.distanceM = state.initialDistanceM;
+      state.elapsedSeconds = 0;
+      state.currentRunSamples = [];
+      state.currentSimId = "SIM-" + String(Math.floor(100 + Math.random() * 900));
       state.started = true;
       state.running = true;
+
+      setDistanceSliderLocked(true);
       updateSimStatusHeader();
+      document.getElementById("activeSessionSummary").innerHTML =
+        `Operador: <strong class="text-white">${state.operatorName}</strong> · Buque: <strong class="text-cyan-300">${state.vesselType} (${state.vesselLengthM}m · ${state.totalWeightTon.toLocaleString("es-CL")} t)</strong>`;
+
       captureOneSecondSample();
       startSamplingTimer();
-      showToast(`Simulación ${state.currentSimId} iniciada (registrando cada 1s)`);
+      showToast(`Simulación ${state.currentSimId} iniciada con distancia fija en ${state.initialDistanceM} m`);
     }
 
     function finishSimulationAndPromptSave() {
+      if (!state.started && state.currentRunSamples.length === 0) {
+        showToast("Primero inicia una simulación para registrar datos.");
+        return;
+      }
       state.running = false;
       stopSamplingTimer();
+      setDistanceSliderLocked(false);
       updateSimStatusHeader();
-      if (state.currentRunSamples.length === 0) captureOneSecondSample();
+
+      if (state.currentRunSamples.length === 0) {
+        captureOneSecondSample();
+      }
+
+      document.getElementById("inputCustomSimName").value = state.currentSimId;
+      document.getElementById("saveModalError").classList.add("hidden");
 
       const tbody = document.getElementById("modalPreviewBody");
       tbody.innerHTML = "";
-      document.getElementById("modalSampleCount").textContent = `${state.currentRunSamples.length} muestras (1 Hz)`;
-
-      const inputName = document.getElementById("inputCustomSimName");
-      if (inputName) inputName.value = state.currentSimId;
-
       state.currentRunSamples.forEach((s) => {
         const tr = document.createElement("tr");
         const isAlert = s.estado_atraque.startsWith("ALERTA");
         tr.innerHTML = `
           <td class="py-1.5 px-2.5 text-slate-400">${s.segundo}s</td>
-          <td class="py-1.5 px-2.5 text-right text-cyan-300">${s.velocidad_proa_cms} / ${s.velocidad_popa_cms} cm/s</td>
-          <td class="py-1.5 px-2.5 text-right">${s.angulo_proa_deg > 0 ? "+" : ""}${s.angulo_proa_deg}° / ${s.angulo_popa_deg > 0 ? "+" : ""}${s.angulo_popa_deg}°</td>
+          <td class="py-1.5 px-2.5 text-right text-cyan-300">${s.velocidad_proa_cms} / ${s.velocidad_popa_cms}</td>
           <td class="py-1.5 px-2.5 text-right">${s.distancia_proa_m} / ${s.distancia_popa_m} m</td>
+          <td class="py-1.5 px-2.5 text-right text-indigo-300 font-semibold">${s.energia_cinetica_distribuida_knm}</td>
           <td class="py-1.5 px-2.5 ${isAlert ? "text-red-400 font-bold" : "text-emerald-300"}">${s.estado_atraque}</td>
         `;
         tbody.appendChild(tr);
@@ -624,144 +988,363 @@
       document.getElementById("modalConfirmSave").classList.remove("hidden");
     }
 
+    function resetSimulationState() {
+      stopSamplingTimer();
+      state.distanceM = state.initialDistanceM;
+      state.started = false;
+      state.running = false;
+      state.elapsedSeconds = 0;
+      state.lastSampleTimestampMs = 0;
+      state.currentRunSamples = [];
+      setDistanceSliderLocked(false);
+      document.getElementById("lastSampleTime").textContent = "En espera de inicio";
+      document.getElementById("alertBanner").classList.add("hidden");
+      updateSimStatusHeader();
+    }
+
     function updateSimStatusHeader() {
+      const badge = document.getElementById("simStateBadge");
+      const dot = document.getElementById("simStateDot");
       const txt = document.getElementById("simStateText");
       const ppIcon = document.getElementById("playPauseIcon");
       const ppText = document.getElementById("playPauseText");
+      const finishBtn = document.getElementById("btnFinishSim");
+
+      if (finishBtn) {
+        finishBtn.disabled = !state.started;
+        finishBtn.className = state.started
+          ? "px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-500 hover:bg-indigo-400 text-white transition shadow flex items-center gap-1.5"
+          : "px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed flex items-center gap-1.5";
+      }
+
       if (state.running) {
+        badge.className = "px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-bold flex items-center gap-2";
+        dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping";
         txt.textContent = `GRABANDO (${state.currentSimId})`;
         ppIcon.textContent = "⏸";
         ppText.textContent = "Pausar";
       } else {
+        badge.className = "px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs font-bold flex items-center gap-2";
+        dot.className = "w-2.5 h-2.5 rounded-full bg-amber-400";
         txt.textContent = state.started ? "SIMULACIÓN EN PAUSA" : "LISTO PARA INICIAR";
         ppIcon.textContent = "▶";
         ppText.textContent = "Reanudar";
       }
     }
 
-    function hasLiveSupabase() {
-      return state.supabaseUrl.trim().startsWith("https://") && state.supabaseKey.trim().length > 10;
+    // ================== SUPABASE (SOLO LECTURA EN UI + ENVÍO DESDE CÓDIGO) ==================
+    function hasConfiguredSupabase() {
+      return APP_CONNECTION_CONFIG.SUPABASE_URL.startsWith("https://") && APP_CONNECTION_CONFIG.SUPABASE_ANON_KEY.length > 10;
     }
 
     async function saveBatchToSupabase(samples) {
-      if (hasLiveSupabase()) {
+      if (hasConfiguredSupabase()) {
         try {
-          const endpoint = state.supabaseUrl.replace(/\/$/, "") + "/rest/v1/registros_atraque";
+          const endpoint = APP_CONNECTION_CONFIG.SUPABASE_URL.replace(/\/$/, "") + "/rest/v1/registros_atraque";
           const payload = samples.map((s) => ({
             simulacion_id: s.simulacion_id,
             segundo: s.segundo,
+            usuario_simulador: s.usuario_simulador,
+            tipo_buque: s.tipo_buque,
+            eslora_m: s.eslora_m,
+            peso_total_ton: s.peso_total_ton,
             velocidad_proa_cms: s.velocidad_proa_cms,
             velocidad_popa_cms: s.velocidad_popa_cms,
             angulo_proa_deg: s.angulo_proa_deg,
             angulo_popa_deg: s.angulo_popa_deg,
             distancia_proa_m: s.distancia_proa_m,
             distancia_popa_m: s.distancia_popa_m,
+            energia_cinetica_distribuida_knm: s.energia_cinetica_distribuida_knm,
             estado_atraque: s.estado_atraque
           }));
+
           const res = await fetch(endpoint, {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
-              "apikey": state.supabaseKey,
-              "Authorization": "Bearer " + state.supabaseKey,
+              "apikey": APP_CONNECTION_CONFIG.SUPABASE_ANON_KEY,
+              "Authorization": "Bearer " + APP_CONNECTION_CONFIG.SUPABASE_ANON_KEY,
               "Prefer": "return=representation"
             },
             body: JSON.stringify(payload)
           });
-          if (res.ok) {
-            const inserted = await res.json();
-            inserted.forEach((r) => {
-              r.hora = new Date(r.created_at || Date.now()).toLocaleTimeString("es-CL", { hour12: false });
-              state.storedRows.unshift(r);
-            });
-            renderSupabaseTable();
-            showToast(`¡${inserted.length} filas guardadas en Supabase!`);
-            return;
+
+          if (!res.ok) {
+            if (res.status === 401 || res.status === 403) {
+              registerFaultLog("ERR-01", `Supabase devolvió HTTP ${res.status}. Revisa credenciales o política RLS.`);
+            } else {
+              registerFaultLog("ERR-02", `Supabase rechazó el lote (HTTP ${res.status}). Verifica que exista la columna energia_cinetica_distribuida_knm.`);
+            }
+            throw new Error(`HTTP ${res.status}`);
           }
-        } catch (e) {}
+
+          const inserted = await res.json();
+          inserted.forEach((r) => state.storedRows.unshift(r));
+          renderReadOnlyDataTable();
+          showToast(`¡${inserted.length} registros guardados en Supabase!`);
+          return true;
+        } catch (err) {
+          if (!String(err.message).startsWith("HTTP")) {
+            registerFaultLog("ERR-03", "Error de red o timeout al conectar con Supabase: " + err.message);
+          }
+        }
+      } else {
+        registerFaultLog("ERR-01", "Conexión Supabase no configurada en APP_CONNECTION_CONFIG; registros almacenados en vista local.");
       }
+
       samples.slice().reverse().forEach((s) => state.storedRows.unshift({ ...s }));
-      renderSupabaseTable();
-      showToast(`${samples.length} registros almacenados en la tabla`);
+      renderReadOnlyDataTable();
+      return false;
     }
 
-    async function updateRowInSupabase(rowId, updatedFields) {
-      if (hasLiveSupabase()) {
-        try {
-          const endpoint = state.supabaseUrl.replace(/\/$/, "") + `/rest/v1/registros_atraque?id=eq.${rowId}`;
-          await fetch(endpoint, {
-            method: "PATCH",
-            headers: {
-              "Content-Type": "application/json",
-              "apikey": state.supabaseKey,
-              "Authorization": "Bearer " + state.supabaseKey
-            },
-            body: JSON.stringify(updatedFields)
-          });
-        } catch (e) {}
-      }
-      const idx = state.storedRows.findIndex((r) => String(r.id) === String(rowId));
-      if (idx !== -1) state.storedRows[idx] = { ...state.storedRows[idx], ...updatedFields };
-      renderSupabaseTable();
-      showToast(`Registro #${rowId} actualizado en vivo`);
-    }
-
-    function renderSupabaseTable() {
+    function renderReadOnlyDataTable() {
       const tbody = document.getElementById("supabaseTableBody");
       document.getElementById("totalStoredBadge").textContent = `${state.storedRows.length} filas`;
+      document.getElementById("tabDataCount").textContent = String(state.storedRows.length);
       tbody.innerHTML = "";
+
       if (state.storedRows.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="10" class="py-6 text-center text-slate-500">Sin registros guardados aún. Inicia la simulación y confirma el guardado al finalizar.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-500">No hay registros almacenados aún. Completa una simulación y guárdala para visualizar los datos aquí.</td></tr>`;
         return;
       }
+
       state.storedRows.forEach((r) => {
         const isAlert = String(r.estado_atraque).startsWith("ALERTA");
         const badge = `<span class="px-2 py-0.5 rounded ${isAlert ? "bg-red-500/25 text-red-300 font-bold" : "bg-emerald-500/20 text-emerald-300"}">${r.estado_atraque}</span>`;
         const tr = document.createElement("tr");
+        tr.className = "hover:bg-slate-950/50";
         tr.innerHTML = `
-          <td class="py-2 px-3 text-slate-300">${r.simulacion_id} · <strong>${r.segundo}s</strong></td>
-          <td class="py-2 px-3 text-slate-400">${r.hora || "--:--:--"}</td>
-          <td class="py-2 px-3 text-right text-cyan-300">${Number(r.velocidad_proa_cms).toFixed(2)}</td>
-          <td class="py-2 px-3 text-right text-cyan-300">${Number(r.velocidad_popa_cms).toFixed(2)}</td>
-          <td class="py-2 px-3 text-right">${Number(r.angulo_proa_deg).toFixed(1)}°</td>
-          <td class="py-2 px-3 text-right">${Number(r.angulo_popa_deg).toFixed(1)}°</td>
-          <td class="py-2 px-3 text-right">${Number(r.distancia_proa_m).toFixed(2)}</td>
-          <td class="py-2 px-3 text-right">${Number(r.distancia_popa_m).toFixed(2)}</td>
+          <td class="py-2 px-3 text-slate-200">${r.simulacion_id} · <strong>${r.segundo}s</strong></td>
+          <td class="py-2 px-3 text-slate-300">${r.usuario_simulador || "—"}</td>
+          <td class="py-2 px-3 text-slate-300">${r.tipo_buque || "—"} (${r.eslora_m || 0}m · ${Number(r.peso_total_ton || 0).toLocaleString("es-CL")}t)</td>
+          <td class="py-2 px-3 text-right text-cyan-300">${Number(r.velocidad_proa_cms).toFixed(2)} / ${Number(r.velocidad_popa_cms).toFixed(2)}</td>
+          <td class="py-2 px-3 text-right">${Number(r.angulo_proa_deg).toFixed(1)}° / ${Number(r.angulo_popa_deg).toFixed(1)}°</td>
+          <td class="py-2 px-3 text-right">${Number(r.distancia_proa_m).toFixed(2)} / ${Number(r.distancia_popa_m).toFixed(2)}</td>
+          <td class="py-2 px-3 text-right text-indigo-300 font-bold">${Number(r.energia_cinetica_distribuida_knm || 0).toFixed(2)}</td>
           <td class="py-2 px-3">${badge}</td>
-          <td class="py-2 px-3 text-right">
-            <button type="button" data-edit-id="${r.id}" class="btn-edit-row px-2.5 py-1 rounded bg-slate-800 hover:bg-cyan-500/20 text-cyan-300 border border-slate-700">✏️ Editar</button>
-          </td>
         `;
         tbody.appendChild(tr);
       });
     }
 
+    // ================== GENERACIÓN DE EXCEL EN FORMATO CSV Y ENVÍO POR CORREO ==================
+    function buildCsvContent(samples) {
+      const headers = [
+        "simulacion_id",
+        "segundo",
+        "usuario_simulador",
+        "tipo_buque",
+        "eslora_m",
+        "peso_total_ton",
+        "velocidad_proa_cms",
+        "velocidad_popa_cms",
+        "angulo_proa_deg",
+        "angulo_popa_deg",
+        "distancia_proa_m",
+        "distancia_popa_m",
+        "energia_cinetica_distribuida_knm",
+        "estado_atraque"
+      ];
+      const rows = samples.map((s) =>
+        [
+          `"${String(s.simulacion_id).replace(/"/g, '""')}"`,
+          s.segundo,
+          `"${String(s.usuario_simulador).replace(/"/g, '""')}"`,
+          `"${String(s.tipo_buque).replace(/"/g, '""')}"`,
+          s.eslora_m,
+          s.peso_total_ton,
+          s.velocidad_proa_cms,
+          s.velocidad_popa_cms,
+          s.angulo_proa_deg,
+          s.angulo_popa_deg,
+          s.distancia_proa_m,
+          s.distancia_popa_m,
+          s.energia_cinetica_distribuida_knm,
+          `"${s.estado_atraque}"`
+        ].join(";")
+      );
+      return "\uFEFF" + [headers.join(";"), ...rows].join("\n");
+    }
+
+    function downloadCsvFile(csvText, simName) {
+      const blob = new Blob([csvText], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      const safeName = String(simName || "simulacion_atraque").replace(/[^a-zA-Z0-9_-]/g, "_");
+      a.download = `${safeName}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    async function sendCsvByEmail(emailDest, simName, csvText) {
+      // Descarga local inmediata del CSV compatible con Excel
+      downloadCsvFile(csvText, simName);
+
+      // Si se ejecuta desde el backend Python (HTTP local o HTTPS), envía el CSV vía /api/enviar_csv
+      const apiOrigin = (window.location && window.location.origin) ? window.location.origin.replace(/\/$/, "") : "";
+      if (apiOrigin.startsWith("http://") || apiOrigin.startsWith("https://")) {
+        try {
+          const emailEndpoint = apiOrigin + "/api/enviar_csv";
+          const res = await fetch(emailEndpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              correo_destino: emailDest,
+              nombre_simulacion: simName,
+              csv_contenido: csvText
+            })
+          });
+          if (res.ok) {
+            const respData = await res.json();
+            if (respData.status === "enviado") {
+              showToast(`Excel descargado, guardado en BD y enviado a ${emailDest}`);
+              return;
+            }
+            if (respData.status === "csv_descargado_sin_smtp") {
+              showToast("Excel descargado y guardado en BD. Configura SMTP_USER y SMTP_PASS en api/index.py para enviar correos.");
+              return;
+            }
+          }
+        } catch (e) {
+          // Si no hay servidor Python activo, conserva la descarga CSV local
+        }
+      }
+      showToast("Excel descargado y guardado en BD (inicia el servidor Python para enviar por correo).");
+    }
+
+    // ================== ACTUALIZACIÓN VISUAL DE INTERFAZ Y ALERTAS ==================
     function updateUI(m) {
       document.getElementById("valSpeedAvg").textContent = state.speedCms.toFixed(1);
       document.getElementById("valSpeedBow").textContent = m.speedBow.toFixed(1) + " cm/s";
       document.getElementById("valSpeedStern").textContent = m.speedStern.toFixed(1) + " cm/s";
+
       document.getElementById("valDistAvg").textContent = state.distanceM.toFixed(1);
       document.getElementById("valDistBow").textContent = m.distBow.toFixed(1) + " m";
       document.getElementById("valDistStern").textContent = m.distStern.toFixed(1) + " m";
+
       const sign = state.angleDeg > 0 ? "+" : "";
       document.getElementById("valAngle").textContent = sign + state.angleDeg.toFixed(1) + "°";
       document.getElementById("valAngleBow").textContent = (m.angleBow > 0 ? "+" : "") + m.angleBow.toFixed(1) + "°";
       document.getElementById("valAngleStern").textContent = (m.angleStern > 0 ? "+" : "") + m.angleStern.toFixed(1) + "°";
 
-      const banner = document.getElementById("alertBanner");
-      if (m.status === "DANGER") {
-        banner.classList.remove("hidden");
+      document.getElementById("valEnergyDist").textContent = m.distributedEnergyKnm.toFixed(1);
+      document.getElementById("valEnergyTotal").textContent = `${m.totalEnergyKnm.toFixed(1)} kN·m`;
+      document.getElementById("energyDefCountPill").textContent = `En ${m.activeFenders} def.`;
+
+      const orientEl = document.getElementById("valOrientationText");
+      if (Math.abs(state.angleDeg) < 0.5) orientEl.textContent = "Paralelo (0°)";
+      else if (state.angleDeg > 0) orientEl.textContent = "Inclinado Proa";
+      else orientEl.textContent = "Inclinado Popa";
+
+      const zonePill = document.getElementById("zonePill");
+      if (state.distanceM <= 0.3) {
+        zonePill.textContent = "Contacto (0 m)";
+        zonePill.className = "text-[11px] px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 font-semibold";
+      } else if (state.distanceM < 15) {
+        zonePill.textContent = "Tramo Final";
+        zonePill.className = "text-[11px] px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 font-semibold";
       } else {
+        zonePill.textContent = "En Aproximación";
+        zonePill.className = "text-[11px] px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 font-semibold";
+      }
+
+      const kpiSpeed = document.getElementById("kpiCardSpeed");
+      const speedPill = document.getElementById("speedStatusPill");
+      if (m.speedExceeded) {
+        kpiSpeed.className = "bg-slate-900 border border-red-500 rounded-2xl p-4 flex flex-col justify-between danger-glow";
+        speedPill.textContent = "¡Exceso Vel.!";
+        speedPill.className = "text-[11px] px-2 py-0.5 rounded-full bg-red-500/25 text-red-300 font-bold";
+      } else if (m.speedWarn) {
+        kpiSpeed.className = "bg-slate-900 border border-amber-500/60 rounded-2xl p-4 flex flex-col justify-between";
+        speedPill.textContent = "Precaución";
+        speedPill.className = "text-[11px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-semibold";
+      } else {
+        kpiSpeed.className = "bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between";
+        speedPill.textContent = "Normal (≤ 10)";
+        speedPill.className = "text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold";
+      }
+
+      const kpiAngle = document.getElementById("kpiCardAngle");
+      const anglePill = document.getElementById("angleStatusPill");
+      if (m.angleExceeded) {
+        kpiAngle.className = "bg-slate-900 border border-red-500 rounded-2xl p-4 flex flex-col justify-between danger-glow";
+        anglePill.textContent = "¡Exceso Áng.!";
+        anglePill.className = "text-[11px] px-2 py-0.5 rounded-full bg-red-500/25 text-red-300 font-bold";
+      } else if (m.angleWarn) {
+        kpiAngle.className = "bg-slate-900 border border-amber-500/60 rounded-2xl p-4 flex flex-col justify-between";
+        anglePill.textContent = "Precaución";
+        anglePill.className = "text-[11px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-semibold";
+      } else {
+        kpiAngle.className = "bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between";
+        anglePill.textContent = "Seguro (≤ 5°)";
+        anglePill.className = "text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold";
+      }
+
+      const badge = document.getElementById("globalAlertBadge");
+      const dot = document.getElementById("globalAlertDot");
+      const text = document.getElementById("globalAlertText");
+      const banner = document.getElementById("alertBanner");
+      const bannerMsg = document.getElementById("alertBannerMsg");
+      const reasonBadge = document.getElementById("alertReasonBadge");
+      const sideBox = document.getElementById("sideAlertBox");
+      const sideTitle = document.getElementById("sideAlertTitle");
+      const sideDesc = document.getElementById("sideAlertDesc");
+
+      if (m.status === "DANGER") {
+        let reasons = [];
+        if (m.speedExceeded) reasons.push(`Velocidad excesiva (${m.maxSpeed.toFixed(1)} cm/s > 10 cm/s)`);
+        if (m.angleExceeded) reasons.push(`Ángulo excesivo (${sign}${state.angleDeg.toFixed(1)}° supera ±5.0°)`);
+        const reasonText = reasons.join(" y ");
+
+        badge.className = "flex items-center gap-2 px-3 py-1.5 rounded-xl bg-red-500/20 border border-red-500 text-red-300 text-xs font-bold danger-glow";
+        dot.className = "w-2 h-2 rounded-full bg-red-500 animate-ping";
+        text.textContent = m.speedExceeded && m.angleExceeded ? "ALERTA: VELOCIDAD Y ÁNGULO" : (m.speedExceeded ? "ALERTA: EXCESO VELOCIDAD" : "ALERTA: EXCESO ÁNGULO");
+
+        banner.classList.remove("hidden");
+        bannerMsg.textContent = `¡PELIGRO EN ATRAQUE! ${reasonText}. Energía distribuida: ${m.distributedEnergyKnm.toFixed(1)} kN·m/defensa.`;
+        reasonBadge.textContent = m.speedExceeded && m.angleExceeded ? "VELOCIDAD + ÁNGULO CRÍTICOS" : (m.speedExceeded ? "EXCESO DE VELOCIDAD" : "EXCESO DE ÁNGULO");
+
+        sideBox.className = "rounded-xl p-3 border border-red-500 bg-red-500/15 text-xs space-y-1 danger-glow";
+        sideTitle.className = "font-bold text-red-300 flex items-center gap-1.5";
+        sideTitle.innerHTML = `<span>⚠️</span><span>Alerta Activa de Atraque</span>`;
+        sideDesc.textContent = reasonText + ".";
+
+        playAlertBeep(true);
+      } else if (m.status === "WARN") {
+        badge.className = "flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-500/50 text-amber-300 text-xs font-bold";
+        dot.className = "w-2 h-2 rounded-full bg-amber-400 animate-pulse";
+        text.textContent = "PRECAUCIÓN";
         banner.classList.add("hidden");
+
+        sideBox.className = "rounded-xl p-3 border border-amber-500/50 bg-amber-500/10 text-xs space-y-1";
+        sideTitle.className = "font-bold text-amber-300 flex items-center gap-1.5";
+        sideTitle.innerHTML = `<span>⚡</span><span>Precaución: Cerca del límite</span>`;
+        sideDesc.textContent = "Velocidad o ángulo aproximándose al umbral seguro (10 cm/s / ±5°).";
+
+        playAlertBeep(false);
+      } else {
+        badge.className = "flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-semibold";
+        dot.className = "w-2 h-2 rounded-full bg-emerald-400";
+        text.textContent = "APROXIMACIÓN SEGURA";
+        banner.classList.add("hidden");
+
+        sideBox.className = "rounded-xl p-3 border border-emerald-500/30 bg-emerald-500/10 text-xs space-y-1";
+        sideTitle.className = "font-bold text-emerald-300 flex items-center gap-1.5";
+        sideTitle.innerHTML = `<span>✓</span><span>Parámetros dentro de rango</span>`;
+        sideDesc.textContent = "Velocidad (≤ 10.0 cm/s) y ángulo (≤ ±5.0°) seguros para las 8 defensas y la losa.";
       }
     }
 
-    // ================== DIBUJO EN PLANTA: 8 DEFENSAS Y LÍNEAS DE APROXIMACIÓN ==================
+    // ================== CANVAS 2D (8 DEFENSAS + LÍNEAS LÁSER PROA/POPA) ==================
     const canvas = document.getElementById("berthCanvas");
     const ctx = canvas.getContext("2d");
 
     function resizeCanvas() {
       const rect = canvas.parentElement.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
       canvas.width = rect.width * window.devicePixelRatio;
       canvas.height = rect.height * window.devicePixelRatio;
       ctx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
@@ -770,9 +1353,9 @@
     function drawPlantView(m) {
       const w = canvas.width / window.devicePixelRatio;
       const h = canvas.height / window.devicePixelRatio;
+      if (w <= 0 || h <= 0) return;
       ctx.clearRect(0, 0, w, h);
 
-      // 1. Fondo marino con gradiente
       const seaGrad = ctx.createLinearGradient(0, 0, 0, h);
       seaGrad.addColorStop(0, "#061224");
       seaGrad.addColorStop(1, "#0b213f");
@@ -780,19 +1363,15 @@
       ctx.fillRect(0, 0, w, h);
 
       const dockY = h - 56;
-
-      // 2. Líneas de referencia de distancia horizontal adaptadas al rango (30m a 150m)
       const maxScaleM = Math.max(50, state.initialDistanceM);
+
+      // Líneas de referencia de distancia
       ctx.strokeStyle = "rgba(56, 189, 248, 0.14)";
       ctx.lineWidth = 1;
       ctx.setLineDash([4, 4]);
-
       let refDistances = [10, 20, 30, 40];
-      if (maxScaleM > 90) {
-        refDistances = [30, 60, 90, 120, 150].filter(d => d <= maxScaleM);
-      } else if (maxScaleM > 50) {
-        refDistances = [20, 40, 60, 80].filter(d => d <= maxScaleM);
-      }
+      if (maxScaleM > 90) refDistances = [30, 60, 90, 120, 150].filter((d) => d <= maxScaleM);
+      else if (maxScaleM > 50) refDistances = [20, 40, 60, 80].filter((d) => d <= maxScaleM);
 
       refDistances.forEach((dist) => {
         const yLine = dockY - 12 - (dist / maxScaleM) * (dockY - 85);
@@ -800,7 +1379,6 @@
         ctx.moveTo(20, yLine);
         ctx.lineTo(w - 20, yLine);
         ctx.stroke();
-
         ctx.fillStyle = "rgba(148, 163, 184, 0.6)";
         ctx.font = "10px 'JetBrains Mono', monospace";
         ctx.textAlign = "left";
@@ -808,125 +1386,139 @@
       });
       ctx.setLineDash([]);
 
-      // 3. Losa de Hormigón del Muelle
+      // Escala métrica real compartida entre el muelle (139 m) y el buque (110 m a 225 m)
+      const PIER_LENGTH_M = 139;
+      const maxWorldMetersX = 250; // Espacio horizontal total para apreciar buques de hasta 225 m vs muelle de 139 m
+      const pxPerMeter = (w - 48) / maxWorldMetersX;
+      const shipCenterX = w / 2;
+
+      const dockPixelW = PIER_LENGTH_M * pxPerMeter;
+      const dockLeftX = shipCenterX - dockPixelW / 2;
+      const dockRightX = shipCenterX + dockPixelW / 2;
+
+      // Etiqueta superior de escala real (Buque vs Muelle 139 m)
+      const diffM = state.vesselLengthM - PIER_LENGTH_M;
+      const diffLabel = diffM >= 0 ? `+${diffM} m sobre el muelle` : `${diffM} m respecto al muelle`;
+      ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+      ctx.fillRect(w - 292, 10, 276, 22);
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.35)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(w - 292, 10, 276, 22);
+      ctx.fillStyle = "#bae6fd";
+      ctx.font = "10px 'JetBrains Mono', monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(`Escala real: Buque ${state.vesselLengthM}m vs Muelle 139m (${diffLabel})`, w - 154, 24);
+
+      // Losa del muelle exactamente a escala de 139 metros
       ctx.fillStyle = "#1e293b";
-      ctx.fillRect(20, dockY, w - 40, 42);
-      ctx.strokeStyle = m.status === "DANGER" ? "#ef4444" : "#475569";
+      ctx.fillRect(dockLeftX, dockY, dockPixelW, 38);
+      ctx.strokeStyle = m.status === "DANGER" ? "#ef4444" : "#64748b";
       ctx.lineWidth = 2;
-      ctx.strokeRect(20, dockY, w - 40, 42);
+      ctx.strokeRect(dockLeftX, dockY, dockPixelW, 38);
+
+      // Cota métrica del muelle (139 m) debajo de la losa
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(dockLeftX, dockY + 46);
+      ctx.lineTo(dockRightX, dockY + 46);
+      ctx.moveTo(dockLeftX, dockY + 41);
+      ctx.lineTo(dockLeftX, dockY + 51);
+      ctx.moveTo(dockRightX, dockY + 41);
+      ctx.lineTo(dockRightX, dockY + 51);
+      ctx.stroke();
+
+      ctx.fillStyle = "#061224";
+      ctx.fillRect(shipCenterX - 52, dockY + 39, 104, 14);
+      ctx.fillStyle = "#38bdf8";
+      ctx.font = "bold 10px 'JetBrains Mono', monospace";
+      ctx.textAlign = "center";
+      ctx.fillText("MUELLE: 139 m", shipCenterX, dockY + 49);
 
       ctx.fillStyle = "#94a3b8";
-      ctx.font = "bold 11px 'Inter', sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText("LOSA ESTRUCTURAL — FRENTE DE ATRAQUE (8 DEFENSAS)", w / 2, dockY + 26);
+      ctx.font = "bold 10px 'Inter', sans-serif";
+      ctx.fillText("LOSA DE HORMIGÓN (8 DEFENSAS)", shipCenterX, dockY + 29);
 
-      // 4. EXACTAMENTE 8 DEFENSAS ELASTOMÉRICAS (D1 a D8) DISTRIBUIDAS A LO LARGO DEL MUELLE
+      // 8 Defensas D1 a D8 distribuidas en los 139 metros del muelle (~18.4 m entre ejes)
       const numFenders = 8;
-      const dockWidth = w - 120;
-      const startX = 60;
+      const fenderMarginPx = Math.max(12, dockPixelW * 0.045);
+      const fenderSpanPx = dockPixelW - fenderMarginPx * 2;
+      const fenderStartX = dockLeftX + fenderMarginPx;
       for (let i = 0; i < numFenders; i++) {
-        const fx = startX + (i / (numFenders - 1)) * dockWidth;
+        const fx = fenderStartX + (i / (numFenders - 1)) * fenderSpanPx;
         const fColor = m.status === "DANGER" ? "#ef4444" : (m.status === "WARN" ? "#f59e0b" : "#10b981");
-
-        // Cuerpo de la defensa
         ctx.fillStyle = fColor;
-        ctx.fillRect(fx - 11, dockY - 11, 22, 11);
-
-        // Borde de la defensa
+        ctx.fillRect(fx - 9, dockY - 10, 18, 10);
         ctx.strokeStyle = "#0f172a";
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(fx - 11, dockY - 11, 22, 11);
-
-        // Etiqueta D1..D8
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(fx - 9, dockY - 10, 18, 10);
         ctx.fillStyle = "#cbd5e1";
-        ctx.font = "bold 10px 'JetBrains Mono', monospace";
+        ctx.font = "bold 9px 'JetBrains Mono', monospace";
         ctx.fillText(`D${i + 1}`, fx, dockY + 12);
       }
 
-      // 5. Coordenadas y Orientación del Buque en Planta
-      const shipCenterX = w / 2;
-      const minShipY = dockY - 36;
+      // Largo del buque en escala real exacta (110 m, 175 m, 200 m o 225 m)
+      const shipLength = state.vesselLengthM * pxPerMeter;
+      const shipBeam = Math.max(34, Math.min(48, (state.vesselLengthM / 200) * 42));
+      const minShipY = dockY - 10 - shipBeam / 2 - 4;
       const maxShipY = 66;
       const shipY = minShipY - (state.distanceM / maxScaleM) * (minShipY - maxShipY);
-      const shipLength = Math.min(w * 0.62, 330);
-      const shipBeam = 46;
       const rad = (state.angleDeg * Math.PI) / 180;
 
-      // Posiciones de los sensores láser en el muelle (Proa = izquierda, Popa = derecha)
-      const laserBowX = shipCenterX - shipLength * 0.32;
-      const laserSternX = shipCenterX + shipLength * 0.32;
-      const bowTargetY = shipY - Math.sin(rad) * (shipLength * 0.32) + shipBeam / 2;
-      const sternTargetY = shipY + Math.sin(rad) * (shipLength * 0.32) + shipBeam / 2;
+      // Líneas láser montadas en el muelle de 139 m (ajustadas al ancho útil del casco)
+      const laserHalfSpan = Math.min(dockPixelW * 0.36, shipLength * 0.34);
+      const laserBowX = shipCenterX - laserHalfSpan;
+      const laserSternX = shipCenterX + laserHalfSpan;
+      const bowTargetY = shipY - Math.sin(rad) * laserHalfSpan + shipBeam / 2;
+      const sternTargetY = shipY + Math.sin(rad) * laserHalfSpan + shipBeam / 2;
 
-      // 6. LÍNEAS LÁSER DE DISTANCIA DE APROXIMACIÓN (PROA Y POPA)
       const beamColor = m.status === "DANGER" ? "rgba(239, 68, 68, 0.95)" : (m.status === "WARN" ? "rgba(245, 158, 11, 0.9)" : "rgba(34, 211, 238, 0.85)");
-
       ctx.strokeStyle = beamColor;
       ctx.lineWidth = 2;
       ctx.setLineDash([5, 3]);
-
-      // Haz Láser Proa
       ctx.beginPath();
       ctx.moveTo(laserBowX, dockY - 11);
       ctx.lineTo(laserBowX, bowTargetY);
-      ctx.stroke();
-
-      // Haz Láser Popa
-      ctx.beginPath();
       ctx.moveTo(laserSternX, dockY - 11);
       ctx.lineTo(laserSternX, sternTargetY);
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Puntos de impacto láser en el casco
       ctx.fillStyle = m.status === "DANGER" ? "#ef4444" : "#22d3ee";
       ctx.beginPath();
       ctx.arc(laserBowX, bowTargetY, 4, 0, Math.PI * 2);
       ctx.arc(laserSternX, sternTargetY, 4, 0, Math.PI * 2);
       ctx.fill();
 
-      // Puntos de emisión láser en el muelle
-      ctx.fillStyle = "#ffffff";
-      ctx.beginPath();
-      ctx.arc(laserBowX, dockY - 11, 3.5, 0, Math.PI * 2);
-      ctx.arc(laserSternX, dockY - 11, 3.5, 0, Math.PI * 2);
-      ctx.fill();
-
-      // 7. ETIQUETAS DE TELEMETRÍA FLOTANTES SOBRE LAS LÍNEAS DE APROXIMACIÓN
       const drawLaserTag = (x, y, title, distM, speedCms) => {
-        const tagW = 140;
+        const tagW = 142;
         const tagH = 24;
         ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
         ctx.fillRect(x - tagW / 2, y - tagH / 2, tagW, tagH);
-
         ctx.strokeStyle = m.status === "DANGER" ? "#ef4444" : (m.status === "WARN" ? "#f59e0b" : "#06b6d4");
         ctx.lineWidth = 1.5;
         ctx.strokeRect(x - tagW / 2, y - tagH / 2, tagW, tagH);
-
         ctx.fillStyle = m.status === "DANGER" ? "#fca5a5" : (m.status === "WARN" ? "#fde68a" : "#67e8f9");
         ctx.font = "bold 10px 'JetBrains Mono', monospace";
         ctx.textAlign = "center";
         ctx.fillText(`${title}: ${distM.toFixed(1)}m | ${speedCms.toFixed(1)}cm/s`, x, y + 3.5);
       };
 
-      const bowMidY = (dockY - 11 + bowTargetY) / 2;
-      const sternMidY = (dockY - 11 + sternTargetY) / 2;
-      drawLaserTag(laserBowX, bowMidY, "PROA", m.distBow, m.speedBow);
-      drawLaserTag(laserSternX, sternMidY, "POPA", m.distStern, m.speedStern);
+      drawLaserTag(laserBowX, (dockY - 11 + bowTargetY) / 2, "PROA", m.distBow, m.speedBow);
+      drawLaserTag(laserSternX, (dockY - 11 + sternTargetY) / 2, "POPA", m.distStern, m.speedStern);
 
-      // 8. Dibujo del Casco del Buque con su rotación θ
+      // Casco del buque
       ctx.save();
       ctx.translate(shipCenterX, shipY);
       ctx.rotate(-rad);
-
       ctx.beginPath();
-      ctx.moveTo(-shipLength / 2, 0); // Punta de Proa (a la izquierda)
-      ctx.lineTo(-shipLength / 2 + 38, -shipBeam / 2);
+      ctx.moveTo(-shipLength / 2, 0);
+      ctx.lineTo(-shipLength / 2 + 36, -shipBeam / 2);
       ctx.lineTo(shipLength / 2 - 14, -shipBeam / 2);
       ctx.lineTo(shipLength / 2, -shipBeam / 3);
       ctx.lineTo(shipLength / 2, shipBeam / 3);
       ctx.lineTo(shipLength / 2 - 14, shipBeam / 2);
-      ctx.lineTo(-shipLength / 2 + 38, shipBeam / 2);
+      ctx.lineTo(-shipLength / 2 + 36, shipBeam / 2);
       ctx.closePath();
 
       ctx.fillStyle = m.status === "DANGER" ? "#7f1d1d" : (m.status === "WARN" ? "#78350f" : "#1e3a8a");
@@ -935,7 +1527,6 @@
       ctx.strokeStyle = m.status === "DANGER" ? "#f87171" : (m.status === "WARN" ? "#fbbf24" : "#38bdf8");
       ctx.stroke();
 
-      // Cubierta interior y cabina
       ctx.fillStyle = "rgba(15, 23, 42, 0.65)";
       ctx.fillRect(-shipLength * 0.25, -shipBeam * 0.3, shipLength * 0.45, shipBeam * 0.6);
       ctx.fillStyle = "#e2e8f0";
@@ -944,16 +1535,16 @@
       ctx.fillStyle = "#ffffff";
       ctx.font = "bold 11px 'Inter', sans-serif";
       ctx.textAlign = "center";
-      const sign = state.angleDeg > 0 ? "+" : "";
-      ctx.fillText(`BUQUE EN MANIOBRA (Vel: ${state.speedCms.toFixed(1)} cm/s | Ángulo: ${sign}${state.angleDeg.toFixed(1)}°)`, 0, 4);
-
+      ctx.fillText(`${state.vesselType} (${state.vesselLengthM} m · ${(state.totalWeightTon / 1000).toFixed(1)}k t)`, 0, 4);
       ctx.restore();
     }
 
+    // ================== BUCLE DE ANIMACIÓN ==================
     let lastTime = performance.now();
     function loop(now) {
       const dt = Math.min(0.1, (now - lastTime) / 1000);
       lastTime = now;
+
       if (state.running && state.distanceM > 0) {
         state.distanceM = Math.max(0, state.distanceM - (state.speedCms / 100) * 16 * dt);
         if (state.distanceM <= 0) {
@@ -961,17 +1552,85 @@
           finishSimulationAndPromptSave();
         }
       }
+
       const m = computeMetrics();
       updateUI(m);
       drawPlantView(m);
       requestAnimationFrame(loop);
     }
 
+    // ================== NAVEGACIÓN Y EVENTOS ==================
+    function switchTab(activeBtnId) {
+      const map = {
+        tabBtnSim: "viewSim",
+        tabBtnData: "viewData",
+        tabBtnLogs: "viewLogs",
+        tabBtnCatalog: "viewCatalog"
+      };
+      Object.keys(map).forEach((btnId) => {
+        const btn = document.getElementById(btnId);
+        const view = document.getElementById(map[btnId]);
+        if (btnId === activeBtnId) {
+          btn.className = "px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-cyan-500 text-slate-950 shadow";
+          view.classList.remove("hidden");
+        } else {
+          btn.className = "px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:text-white hover:bg-slate-800/70";
+          view.classList.add("hidden");
+        }
+      });
+      if (activeBtnId === "tabBtnSim") {
+        setTimeout(resizeCanvas, 20);
+      }
+    }
+
+    function recalcHoldsTotal() {
+      let sum = 0;
+      document.querySelectorAll(".hold-input").forEach((inp) => {
+        sum += Math.max(0, parseFloat(inp.value) || 0);
+      });
+      document.getElementById("inputTotalWeight").value = sum;
+    }
+
     window.addEventListener("resize", resizeCanvas);
     window.addEventListener("load", () => {
-      resizeCanvas();
-      renderSupabaseTable();
+      renderReadOnlyDataTable();
+      renderFaultLogs();
+      renderFaultCatalog();
+      updateSimStatusHeader();
 
+      // Pantalla de Bienvenida -> Entrar a la App
+      document.getElementById("btnEnterApp").addEventListener("click", () => {
+        document.getElementById("welcomeScreen").classList.add("hidden");
+        document.getElementById("appShell").classList.remove("hidden");
+        switchTab("tabBtnSim");
+        resizeCanvas();
+        if (!hasConfiguredSupabase()) {
+          document.getElementById("modalNoSupabase").classList.remove("hidden");
+        }
+      });
+
+      document.getElementById("btnCloseNoSupabase").addEventListener("click", () => {
+        document.getElementById("modalNoSupabase").classList.add("hidden");
+      });
+
+      // Botón Salir (presente en todas las pestañas) -> Vuelve a bienvenida
+      document.getElementById("btnExitApp").addEventListener("click", () => {
+        stopSamplingTimer();
+        state.running = false;
+        state.started = false;
+        setDistanceSliderLocked(false);
+        updateSimStatusHeader();
+        document.getElementById("alertBanner").classList.add("hidden");
+        document.getElementById("appShell").classList.add("hidden");
+        document.getElementById("welcomeScreen").classList.remove("hidden");
+      });
+
+      // Pestañas
+      ["tabBtnSim", "tabBtnData", "tabBtnLogs", "tabBtnCatalog"].forEach((id) => {
+        document.getElementById(id).addEventListener("click", () => switchTab(id));
+      });
+
+      // Sliders
       document.getElementById("sliderSpeed").addEventListener("input", (e) => {
         state.speedCms = parseFloat(e.target.value);
         document.getElementById("lblSliderSpeed").textContent = state.speedCms.toFixed(1) + " cm/s";
@@ -983,115 +1642,164 @@
       });
 
       document.getElementById("sliderInitialDistance").addEventListener("input", (e) => {
+        if (state.running) {
+          registerFaultLog("ERR-06", "Intento de variar distancia inicial mientras la simulación está en curso.");
+          return;
+        }
         const val = parseFloat(e.target.value);
         state.initialDistanceM = val;
+        state.distanceM = val;
         document.getElementById("lblSliderInitialDistance").textContent = val + " m";
-        if (!state.started || state.distanceM <= 0.2) {
-          state.distanceM = val;
-        }
-        showToast(`Distancia inicial configurada en ${val} m`);
       });
 
-      document.getElementById("btnStartSim").addEventListener("click", startSimulation);
-      document.getElementById("btnFinishSim").addEventListener("click", finishSimulationAndPromptSave);
+      // Iniciar Simulación -> Abre Pre-Registro obligatorio
+      document.getElementById("btnStartSim").addEventListener("click", () => {
+        document.getElementById("preRegErrorMsg").classList.add("hidden");
+        document.getElementById("modalPreRegister").classList.remove("hidden");
+      });
 
+      // Cambiar tipo de buque actualiza referencia de bodegas
+      document.getElementById("selectVesselType").addEventListener("change", (e) => {
+        const [, , refWeightStr] = e.target.value.split("|");
+        const refWeight = parseFloat(refWeightStr) || 50000;
+        const perHold = Math.round(refWeight / 5);
+        document.querySelectorAll(".hold-input").forEach((inp) => {
+          inp.value = perHold;
+        });
+        recalcHoldsTotal();
+      });
+
+      document.querySelectorAll(".hold-input").forEach((inp) => {
+        inp.addEventListener("input", recalcHoldsTotal);
+      });
+
+      document.getElementById("btnClosePreReg").addEventListener("click", () => {
+        document.getElementById("modalPreRegister").classList.add("hidden");
+      });
+      document.getElementById("btnCancelPreReg").addEventListener("click", () => {
+        document.getElementById("modalPreRegister").classList.add("hidden");
+      });
+
+      document.getElementById("btnConfirmPreReg").addEventListener("click", () => {
+        const operator = document.getElementById("inputOperatorName").value.trim();
+        const [vType, vLenStr] = document.getElementById("selectVesselType").value.split("|");
+        const weight = parseFloat(document.getElementById("inputTotalWeight").value);
+        const errEl = document.getElementById("preRegErrorMsg");
+
+        if (!operator) {
+          errEl.textContent = "Debes ingresar el nombre del usuario que realiza la simulación.";
+          errEl.classList.remove("hidden");
+          registerFaultLog("ERR-06", "Intento de inicio sin registrar usuario responsable.");
+          return;
+        }
+        if (!weight || weight <= 0) {
+          errEl.textContent = "El peso total de las bodegas debe ser mayor a 0 toneladas.";
+          errEl.classList.remove("hidden");
+          registerFaultLog("ERR-06", "Peso total de bodegas inválido (<= 0 t) al intentar simular.");
+          return;
+        }
+
+        state.operatorName = operator;
+        state.vesselType = vType;
+        state.vesselLengthM = parseFloat(vLenStr) || 200;
+        state.totalWeightTon = weight;
+
+        document.getElementById("modalPreRegister").classList.add("hidden");
+        beginRegisteredSimulation();
+      });
+
+      // Pausar / Reanudar
       document.getElementById("btnPlayPause").addEventListener("click", () => {
-        if (!state.started) return startSimulation();
+        if (!state.started) {
+          document.getElementById("modalPreRegister").classList.remove("hidden");
+          return;
+        }
         state.running = !state.running;
-        state.running ? startSamplingTimer() : stopSamplingTimer();
+        if (state.running) startSamplingTimer();
+        else stopSamplingTimer();
         updateSimStatusHeader();
       });
 
+      // Finalizar
+      document.getElementById("btnFinishSim").addEventListener("click", finishSimulationAndPromptSave);
+
+      // Reiniciar
       document.getElementById("btnReset").addEventListener("click", () => {
         stopSamplingTimer();
         state.distanceM = state.initialDistanceM;
         state.started = false;
         state.running = false;
+        state.elapsedSeconds = 0;
         state.currentRunSamples = [];
+        setDistanceSliderLocked(false);
+        document.getElementById("sampleCounterBadge").textContent = "0 muestras (1 Hz)";
+        document.getElementById("lastSampleTime").textContent = "En espera de inicio";
         updateSimStatusHeader();
         showToast(`Simulador reiniciado a ${state.initialDistanceM} m`);
       });
 
+      // Audio toggle
       document.getElementById("btnToggleAudio").addEventListener("click", () => {
         state.audioEnabled = !state.audioEnabled;
         document.getElementById("audioIcon").textContent = state.audioEnabled ? "🔔" : "🔕";
-        document.getElementById("audioLabel").textContent = state.audioEnabled ? "Sonido Activo" : "Silenciado";
+        showToast(state.audioEnabled ? "Alarma sonora activada" : "Alarma sonora silenciada");
       });
 
-      document.getElementById("btnConfirmSaveSupabase").addEventListener("click", () => {
-        const inputName = document.getElementById("inputCustomSimName");
-        const customName = (inputName && inputName.value.trim()) ? inputName.value.trim() : state.currentSimId;
-        state.currentSimId = customName;
-        state.currentRunSamples.forEach((s) => {
-          s.simulacion_id = customName;
-        });
+      // Modal Cierre 1: Solo descargar Excel (CSV) (y reinicia el simulador)
+      document.getElementById("btnDownloadExcelOnly").addEventListener("click", () => {
+        const customName = document.getElementById("inputCustomSimName").value.trim() || state.currentSimId;
+        const batch = state.currentRunSamples.map((s) => ({ ...s, simulacion_id: customName }));
         document.getElementById("modalConfirmSave").classList.add("hidden");
-        saveBatchToSupabase(state.currentRunSamples);
+        const csvText = buildCsvContent(batch);
+        downloadCsvFile(csvText, customName);
+        resetSimulationState();
+        showToast(`Excel (CSV) de "${customName}" descargado. Simulador reiniciado.`);
       });
 
-      document.getElementById("btnDiscardSim").addEventListener("click", () => {
+      // Modal Cierre 2: Solo guardar en base de datos (y reinicia el simulador)
+      document.getElementById("btnSaveOnlyDb").addEventListener("click", async () => {
+        const customName = document.getElementById("inputCustomSimName").value.trim() || state.currentSimId;
+        const batch = state.currentRunSamples.map((s) => ({ ...s, simulacion_id: customName }));
         document.getElementById("modalConfirmSave").classList.add("hidden");
-        showToast("Registro descartado");
+        await saveBatchToSupabase(batch);
+        resetSimulationState();
+        showToast(`Simulación "${customName}" guardada en base de datos. Simulador reiniciado.`);
       });
 
-      document.getElementById("btnOpenSupabaseConfig").addEventListener("click", () => {
-        document.getElementById("modalSupabaseConfig").classList.remove("hidden");
+      // Modal Cierre 3: Descargar Excel y guardar en base de datos (si hay correo, intenta enviarlo también)
+      document.getElementById("btnDownloadAndSaveDb").addEventListener("click", async () => {
+        const customName = document.getElementById("inputCustomSimName").value.trim() || state.currentSimId;
+        const emailDest = document.getElementById("inputEmailDest").value.trim();
+        const errEl = document.getElementById("saveModalError");
+
+        if (emailDest && !emailDest.includes("@")) {
+          errEl.textContent = "El correo ingresado no es válido; corrígelo o déjalo vacío.";
+          errEl.classList.remove("hidden");
+          return;
+        }
+
+        errEl.classList.add("hidden");
+        const batch = state.currentRunSamples.map((s) => ({ ...s, simulacion_id: customName }));
+        document.getElementById("modalConfirmSave").classList.add("hidden");
+
+        await saveBatchToSupabase(batch);
+        const csvText = buildCsvContent(batch);
+        if (emailDest) {
+          await sendCsvByEmail(emailDest, customName, csvText);
+        } else {
+          downloadCsvFile(csvText, customName);
+          showToast(`Excel descargado y simulación "${customName}" guardada en base de datos.`);
+        }
+        resetSimulationState();
       });
 
-      document.getElementById("btnCloseSupabaseConfig").addEventListener("click", () => {
-        document.getElementById("modalSupabaseConfig").classList.add("hidden");
-      });
-
-      document.getElementById("btnSaveSupabaseConfig").addEventListener("click", () => {
-        state.supabaseUrl = document.getElementById("inputSupabaseUrl").value.trim();
-        state.supabaseKey = document.getElementById("inputSupabaseKey").value.trim();
-        document.getElementById("modalSupabaseConfig").classList.add("hidden");
-        showToast("Configuración de Supabase guardada");
+      document.getElementById("btnCloseSaveModal").addEventListener("click", () => {
+        document.getElementById("modalConfirmSave").classList.add("hidden");
       });
 
       document.getElementById("btnRefreshSupabase").addEventListener("click", () => {
-        renderSupabaseTable();
-        showToast("Tabla sincronizada");
-      });
-
-      document.getElementById("btnClearStored").addEventListener("click", () => {
-        state.storedRows = [];
-        renderSupabaseTable();
-        showToast("Vista de tabla limpiada");
-      });
-
-      document.getElementById("supabaseTableBody").addEventListener("click", (e) => {
-        const btn = e.target.closest(".btn-edit-row");
-        if (!btn) return;
-        const rowId = btn.getAttribute("data-edit-id");
-        const row = state.storedRows.find((r) => String(r.id) === String(rowId));
-        if (!row) return;
-        state.editingRowId = row.id;
-        document.getElementById("editVelBow").value = row.velocidad_proa_cms;
-        document.getElementById("editVelStern").value = row.velocidad_popa_cms;
-        document.getElementById("editAngBow").value = row.angulo_proa_deg;
-        document.getElementById("editAngStern").value = row.angulo_popa_deg;
-        document.getElementById("editDistBow").value = row.distancia_proa_m;
-        document.getElementById("editDistStern").value = row.distancia_popa_m;
-        document.getElementById("editStatus").value = row.estado_atraque;
-        document.getElementById("modalEditRow").classList.remove("hidden");
-      });
-
-      document.getElementById("btnCloseEditModal").addEventListener("click", () => {
-        document.getElementById("modalEditRow").classList.add("hidden");
-      });
-
-      document.getElementById("btnSaveEditedRow").addEventListener("click", () => {
-        updateRowInSupabase(state.editingRowId, {
-          velocidad_proa_cms: parseFloat(document.getElementById("editVelBow").value) || 0,
-          velocidad_popa_cms: parseFloat(document.getElementById("editVelStern").value) || 0,
-          angulo_proa_deg: parseFloat(document.getElementById("editAngBow").value) || 0,
-          angulo_popa_deg: parseFloat(document.getElementById("editAngStern").value) || 0,
-          distancia_proa_m: parseFloat(document.getElementById("editDistBow").value) || 0,
-          distancia_popa_m: parseFloat(document.getElementById("editDistStern").value) || 0,
-          estado_atraque: document.getElementById("editStatus").value
-        });
-        document.getElementById("modalEditRow").classList.add("hidden");
+        renderReadOnlyDataTable();
+        showToast("Vista de registros sincronizada (solo lectura)");
       });
 
       requestAnimationFrame(loop);
