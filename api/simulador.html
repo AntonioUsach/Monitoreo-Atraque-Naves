@@ -1399,15 +1399,18 @@
       // Etiqueta superior de escala real (Buque vs Muelle 139 m)
       const diffM = state.vesselLengthM - PIER_LENGTH_M;
       const diffLabel = diffM >= 0 ? `+${diffM} m sobre el muelle` : `${diffM} m respecto al muelle`;
+      const scaleText = `Escala real: Buque ${state.vesselLengthM}m vs Muelle 139m (${diffLabel})`;
+      ctx.font = "10px 'JetBrains Mono', monospace";
+      const boxW = ctx.measureText(scaleText).width + 20;
+
       ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
-      ctx.fillRect(w - 292, 10, 276, 22);
+      ctx.fillRect(12, 10, boxW, 22);
       ctx.strokeStyle = "rgba(56, 189, 248, 0.35)";
       ctx.lineWidth = 1;
-      ctx.strokeRect(w - 292, 10, 276, 22);
+      ctx.strokeRect(12, 10, boxW, 22);
       ctx.fillStyle = "#bae6fd";
-      ctx.font = "10px 'JetBrains Mono', monospace";
-      ctx.textAlign = "center";
-      ctx.fillText(`Escala real: Buque ${state.vesselLengthM}m vs Muelle 139m (${diffLabel})`, w - 154, 24);
+      ctx.textAlign = "left";
+      ctx.fillText(scaleText, 22, 24);
 
       // Losa del muelle exactamente a escala de 139 metros
       ctx.fillStyle = "#1e293b";
