@@ -23,8 +23,8 @@ SUPABASE_KEY = os.environ.get("SUPABASE_KEY", "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXV
 
 SMTP_HOST = os.environ.get("SMTP_HOST", "smtp.gmail.com")
 SMTP_PORT = int(os.environ.get("SMTP_PORT", "587"))
-SMTP_USER = os.environ.get("SMTP_USER", "antoniousachatraque@gmail.com")
-SMTP_PASS = os.environ.get("SMTP_PASS", "vvco chuv jmxg vdsp")
+SMTP_USER = os.environ.get("SMTP_USER", "")
+SMTP_PASS = os.environ.get("SMTP_PASS", "")
 
 
 class RegistroAtraqueV3(BaseModel):
@@ -41,6 +41,14 @@ class RegistroAtraqueV3(BaseModel):
     distancia_proa_m: float = Field(..., ge=0)
     distancia_popa_m: float = Field(..., ge=0)
     energia_cinetica_distribuida_knm: float = Field(..., ge=0)
+    energia_defensa_1_knm: float = Field(0.0, ge=0)
+    energia_defensa_2_knm: float = Field(0.0, ge=0)
+    energia_defensa_3_knm: float = Field(0.0, ge=0)
+    energia_defensa_4_knm: float = Field(0.0, ge=0)
+    energia_defensa_5_knm: float = Field(0.0, ge=0)
+    energia_defensa_6_knm: float = Field(0.0, ge=0)
+    energia_defensa_7_knm: float = Field(0.0, ge=0)
+    energia_defensa_8_knm: float = Field(0.0, ge=0)
     estado_atraque: str
 
 
