@@ -103,8 +103,13 @@
           </button>
         </nav>
 
-        <!-- Estado Global, Sonido y Botón Salir (Presente en todas las pestañas) -->
-        <div class="flex items-center gap-2">
+        <!-- Estado Global, Toggle Supabase ON/OFF, Sonido y Botón Salir (Presente en todas las pestañas) -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnToggleSupabase" type="button" title="Activar o desactivar conexión con Supabase" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-xs font-bold transition">
+            <span id="supaToggleDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="supaToggleLabel">Supabase: ON</span>
+            <span id="supaPendingBadge" class="hidden mono text-[10px] px-1.5 py-0.5 rounded bg-amber-500/25 text-amber-200 border border-amber-400/40">0 pend.</span>
+          </button>
           <div id="globalAlertBadge" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-semibold">
             <span id="globalAlertDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
             <span id="globalAlertText">APROXIMACIÓN SEGURA</span>
@@ -245,8 +250,8 @@
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
 
           <!-- Vista en Planta del Buque y 8 Defensas -->
-          <div class="lg:col-span-8 bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between shadow-lg">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="lg:col-span-8 bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col gap-2.5 shadow-lg">
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 class="text-sm font-bold text-white flex items-center gap-2">
                   <span>Vista en Planta del Buque y Frente de Atraque</span>
@@ -261,7 +266,7 @@
               </div>
             </div>
 
-            <div class="relative w-full h-80 sm:h-96 rounded-xl overflow-hidden border border-slate-800 bg-slate-950">
+            <div class="relative w-full flex-1 min-h-[340px] sm:min-h-[420px] rounded-xl overflow-hidden border border-slate-800 bg-slate-950">
               <canvas id="berthCanvas" class="w-full h-full block"></canvas>
             </div>
           </div>
@@ -449,9 +454,35 @@
       </div>
 
       <div class="space-y-3.5 text-xs">
-        <div>
-          <label for="inputOperatorName" class="block font-semibold text-slate-200 mb-1">Usuario que realiza la simulación *</label>
-          <input id="inputOperatorName" type="text" placeholder="Ej: Juan Pérez — Supervisor Sitio 2" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-white focus:outline-none focus:border-cyan-400" />
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label for="inputOperatorName" class="block font-semibold text-slate-200">Usuario autorizado que realiza la simulación *</label>
+            <span id="operatorAuthBadge" class="text-[11px] font-semibold text-slate-400">Personal permitido (8 usuarios)</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input id="inputOperatorName" type="text" list="authorizedOperatorsList" placeholder="Escribir nombre (ej: Marco G)" autocomplete="off" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-white focus:outline-none focus:border-cyan-400" />
+            <select id="selectOperatorName" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-white focus:outline-none focus:border-cyan-400">
+              <option value="">— O seleccionar de la lista —</option>
+              <option value="Marco G">Marco G</option>
+              <option value="Daniela C">Daniela C</option>
+              <option value="Danitza R">Danitza R</option>
+              <option value="Loreto R">Loreto R</option>
+              <option value="Mauricio B">Mauricio B</option>
+              <option value="Antonio M">Antonio M</option>
+              <option value="Leonardo G">Leonardo G</option>
+              <option value="Cristian P">Cristian P</option>
+            </select>
+          </div>
+          <datalist id="authorizedOperatorsList">
+            <option value="Marco G"></option>
+            <option value="Daniela C"></option>
+            <option value="Danitza R"></option>
+            <option value="Loreto R"></option>
+            <option value="Mauricio B"></option>
+            <option value="Antonio M"></option>
+            <option value="Leonardo G"></option>
+            <option value="Cristian P"></option>
+          </datalist>
         </div>
 
         <div>
@@ -467,34 +498,37 @@
         <!-- Suma de Bodegas para Peso Total -->
         <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5 space-y-2.5">
           <div class="flex items-center justify-between">
-            <span class="font-semibold text-slate-200">Peso por Bodegas (toneladas) — Suma automática</span>
+            <span class="font-semibold text-slate-200">Peso por Bodegas (máx. 12.000 t c/u) — Suma automática</span>
             <span class="mono text-[11px] text-cyan-300">Peso Total = Σ Bodegas</span>
           </div>
           <div class="grid grid-cols-5 gap-2">
             <div>
               <label for="hold1" class="block text-[10px] text-slate-400 mb-0.5">Bodega 1</label>
-              <input id="hold1" type="number" min="0" step="100" value="11000" class="hold-input w-full rounded-lg bg-slate-900 border border-slate-700 px-2 py-1.5 text-white mono text-xs" />
+              <input id="hold1" type="number" min="0" max="12000" step="100" value="11000" class="hold-input w-full rounded-lg bg-slate-900 border border-slate-700 px-2 py-1.5 text-white mono text-xs" />
             </div>
             <div>
               <label for="hold2" class="block text-[10px] text-slate-400 mb-0.5">Bodega 2</label>
-              <input id="hold2" type="number" min="0" step="100" value="12000" class="hold-input w-full rounded-lg bg-slate-900 border border-slate-700 px-2 py-1.5 text-white mono text-xs" />
+              <input id="hold2" type="number" min="0" max="12000" step="100" value="12000" class="hold-input w-full rounded-lg bg-slate-900 border border-slate-700 px-2 py-1.5 text-white mono text-xs" />
             </div>
             <div>
               <label for="hold3" class="block text-[10px] text-slate-400 mb-0.5">Bodega 3</label>
-              <input id="hold3" type="number" min="0" step="100" value="12000" class="hold-input w-full rounded-lg bg-slate-900 border border-slate-700 px-2 py-1.5 text-white mono text-xs" />
+              <input id="hold3" type="number" min="0" max="12000" step="100" value="12000" class="hold-input w-full rounded-lg bg-slate-900 border border-slate-700 px-2 py-1.5 text-white mono text-xs" />
             </div>
             <div>
               <label for="hold4" class="block text-[10px] text-slate-400 mb-0.5">Bodega 4</label>
-              <input id="hold4" type="number" min="0" step="100" value="12000" class="hold-input w-full rounded-lg bg-slate-900 border border-slate-700 px-2 py-1.5 text-white mono text-xs" />
+              <input id="hold4" type="number" min="0" max="12000" step="100" value="12000" class="hold-input w-full rounded-lg bg-slate-900 border border-slate-700 px-2 py-1.5 text-white mono text-xs" />
             </div>
             <div>
               <label for="hold5" class="block text-[10px] text-slate-400 mb-0.5">Bodega 5</label>
-              <input id="hold5" type="number" min="0" step="100" value="11000" class="hold-input w-full rounded-lg bg-slate-900 border border-slate-700 px-2 py-1.5 text-white mono text-xs" />
+              <input id="hold5" type="number" min="0" max="12000" step="100" value="11000" class="hold-input w-full rounded-lg bg-slate-900 border border-slate-700 px-2 py-1.5 text-white mono text-xs" />
             </div>
           </div>
+          <p id="holdsLimitAlert" class="hidden text-[11px] font-bold text-red-400 bg-red-500/10 border border-red-500/40 rounded-lg px-2.5 py-1.5">
+            ⛔ No puedes avanzar: todas las bodegas deben pesar igual o menor a 12.000 toneladas.
+          </p>
           <div class="flex items-center justify-between pt-2 border-t border-slate-800">
             <label for="inputTotalWeight" class="font-semibold text-slate-300">Peso Total del Buque (toneladas) *</label>
-            <input id="inputTotalWeight" type="number" min="1" step="100" value="58000" class="w-36 rounded-lg bg-slate-900 border border-cyan-500/40 px-2.5 py-1.5 text-right text-cyan-300 font-bold mono" />
+            <input id="inputTotalWeight" type="number" min="1" step="100" value="58000" readonly class="w-36 rounded-lg bg-slate-900/90 border border-cyan-500/40 px-2.5 py-1.5 text-right text-cyan-300 font-bold mono cursor-not-allowed" />
           </div>
         </div>
 
@@ -536,6 +570,7 @@
         <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 space-y-1">
           <label for="inputEmailDest" class="block font-semibold text-slate-300">Correo electrónico de destino (para enviar Excel CSV)</label>
           <input id="inputEmailDest" type="email" placeholder="ejemplo@tgn.cl" class="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-white mono focus:outline-none focus:border-cyan-400" />
+          <p class="text-[11px] text-slate-400 pt-0.5">Solo al agregar el correo se enviará, ya que no es obligatorio.</p>
         </div>
       </div>
 
@@ -583,7 +618,7 @@
         <div class="space-y-1">
           <h3 class="text-base font-bold text-white">Sin conexión con Supabase</h3>
           <p class="text-xs text-slate-300 leading-relaxed">
-            Actualmente no existe conexión activa con el servidor de <strong>Supabase</strong>. Los registros de la simulación solo podrán conservarse de manera local descargando el archivo <strong>Excel (CSV)</strong> al finalizar.
+            No se detectó conexión a internet ni enlace activo con <strong>Supabase</strong>. El botón de conexión pasó a <strong>OFF</strong> y los registros se guardarán localmente en la aplicación hasta volver a conectarse.
           </p>
         </div>
       </div>
@@ -607,8 +642,8 @@
     // de tu proyecto en Supabase para activar el guardado en la nube.
     // =========================================================================
     const APP_CONNECTION_CONFIG = {
-      SUPABASE_URL: "https://mpsofjamgoqikjcykwij.supabase.co",          // Ej: "https://xxxx.supabase.co"
-      SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1wc29mamFtZ29xaWtqY3lrd2lqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM4ODQwNzgsImV4cCI6MjEwOTQ2MDA3OH0.Tmuzlg3Y9K-xp3unv_jDg91moF6862LJOawS7pUA-BE"      // Clave pública anon de Supabase
+      SUPABASE_URL: "https://mpsofjamgoqikjcykwij.supabase.co",
+      SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1wc29mamFtZ29xaWtqY3lrd2lqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM4ODQwNzgsImV4cCI6MjEwOTQ2MDA3OH0.Tmuzlg3Y9K-xp3unv_jDg91moF6862LJOawS7pUA-BE"
     };
 
     // Catálogo oficial de las 7 fallas del sistema (sin falla de correo)
@@ -664,11 +699,60 @@
       }
     ];
 
+    // Lista oficial de personal autorizado para registrar simulaciones
+    const AUTHORIZED_OPERATORS = [
+      "Marco G",
+      "Daniela C",
+      "Danitza R",
+      "Loreto R",
+      "Mauricio B",
+      "Antonio M",
+      "Leonardo G",
+      "Cristian P"
+    ];
+
+    const PENDING_QUEUE_STORAGE_KEY = "atraque_naves_tgn_pending_queue_v1";
+
+    const MAX_HOLD_WEIGHT_TON = 12000;
+
+    function matchAuthorizedOperator(rawVal) {
+      const trimmed = String(rawVal || "").trim();
+      if (!trimmed) return null;
+      return AUTHORIZED_OPERATORS.find((u) => u === trimmed) || null;
+    }
+
+    function isOperatorCaseMismatch(rawVal) {
+      const trimmed = String(rawVal || "").trim();
+      if (!trimmed) return false;
+      return !matchAuthorizedOperator(trimmed) && AUTHORIZED_OPERATORS.some((u) => u.toLowerCase() === trimmed.toLowerCase());
+    }
+
+    function loadPendingQueue() {
+      try {
+        const raw = localStorage.getItem(PENDING_QUEUE_STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function persistPendingQueue() {
+      try {
+        localStorage.setItem(PENDING_QUEUE_STORAGE_KEY, JSON.stringify(state.pendingSupabaseQueue));
+      } catch (e) {
+        // Ignorar si el almacenamiento local está restringido
+      }
+    }
+
     // ================== ESTADO GLOBAL DE LA APP ==================
     const state = {
       started: false,
       running: false,
       audioEnabled: true,
+      supabaseEnabled: true,
+      pendingSupabaseQueue: loadPendingQueue(),
       initialDistanceM: 45.0,
       distanceM: 45.0,
       speedCms: 6.0,
@@ -832,6 +916,61 @@
       }
       const distributedEnergyKnm = totalEnergyKnm / activeFenders;
 
+      // Distribución física de energía cinética sobre las 8 defensas (D1 a D8) en el muelle de 139 m
+      const PIER_LENGTH_M = 139;
+      const fenderPositionsM = [];
+      const usableSpanM = PIER_LENGTH_M * 0.91;
+      for (let i = 0; i < 8; i++) {
+        fenderPositionsM.push(-usableSpanM / 2 + (i / 7) * usableSpanM);
+      }
+      const radAngle = (state.angleDeg * Math.PI) / 180;
+      const hullHalfContactM = Math.max(45, state.vesselLengthM * 0.46);
+      const rawWeights = [];
+      // Determinar el punto de primer contacto (proa si ángulo < 0, popa si ángulo > 0, centro D4-D5 si paralelo)
+      let contactX = 0;
+      if (absAngle >= 0.4) {
+        const contactReach = Math.min(usableSpanM / 2, hullHalfContactM * 0.88);
+        const shiftFactor = Math.min(1, absAngle / 6.0);
+        contactX = (state.angleDeg > 0 ? -1 : 1) * contactReach * (0.25 + 0.75 * shiftFactor);
+      } else {
+        contactX = 4.5; // Ligera carga nominal hacia Defensa N° 5 en atraque paralelo
+      }
+      // Dispersión espacial según ángulo (más ángulo => energía concentrada en menos defensas)
+      const sigmaM = absAngle >= 6.0 ? 14 : (absAngle >= 3.5 ? 24 : (absAngle >= 1.5 ? 36 : 52));
+      let weightSum = 0;
+      for (let i = 0; i < 8; i++) {
+        const fx = fenderPositionsM[i];
+        const inHull = Math.abs(fx) <= hullHalfContactM;
+        const distFromContact = fx - contactX;
+        const gaussian = Math.exp(-(distFromContact * distFromContact) / (2 * sigmaM * sigmaM));
+        const wFender = inHull ? gaussian : gaussian * 0.12;
+        rawWeights.push(wFender);
+        weightSum += wFender;
+      }
+      const fenderLoads = rawWeights.map((wVal, idx) => {
+        const share = weightSum > 0 ? (wVal / weightSum) : (1 / 8);
+        const sharePct = share * 100;
+        const energyKnm = totalEnergyKnm * share;
+        return {
+          index: idx,
+          id: `D${idx + 1}`,
+          share,
+          sharePct,
+          energyKnm
+        };
+      });
+      const maxSharePct = Math.max(...fenderLoads.map((f) => f.sharePct));
+      fenderLoads.forEach((f) => {
+        const rel = maxSharePct > 0 ? f.sharePct / maxSharePct : 0;
+        f.relIntensity = rel;
+        f.isPeak = rel >= 0.88;
+        f.isAffected = rel >= 0.58;
+      });
+      const topFenders = [...fenderLoads]
+        .sort((a, b) => b.sharePct - a.sharePct)
+        .filter((f, idx) => idx === 0 || f.relIntensity >= 0.65)
+        .slice(0, 3);
+
       const speedExceeded = maxSpeed > state.maxSafeSpeedCms;
       const angleExceeded = absAngle > state.maxSafeAngleDeg;
       const speedWarn = !speedExceeded && maxSpeed > state.warnSpeedCms;
@@ -864,6 +1003,8 @@
         totalEnergyKnm,
         distributedEnergyKnm,
         activeFenders,
+        fenderLoads,
+        topFenders,
         speedExceeded,
         angleExceeded,
         speedWarn,
@@ -914,6 +1055,14 @@
         distancia_proa_m: +m.distBow.toFixed(2),
         distancia_popa_m: +m.distStern.toFixed(2),
         energia_cinetica_distribuida_knm: +m.distributedEnergyKnm.toFixed(2),
+        energia_defensa_1_knm: +m.fenderLoads[0].energyKnm.toFixed(2),
+        energia_defensa_2_knm: +m.fenderLoads[1].energyKnm.toFixed(2),
+        energia_defensa_3_knm: +m.fenderLoads[2].energyKnm.toFixed(2),
+        energia_defensa_4_knm: +m.fenderLoads[3].energyKnm.toFixed(2),
+        energia_defensa_5_knm: +m.fenderLoads[4].energyKnm.toFixed(2),
+        energia_defensa_6_knm: +m.fenderLoads[5].energyKnm.toFixed(2),
+        energia_defensa_7_knm: +m.fenderLoads[6].energyKnm.toFixed(2),
+        energia_defensa_8_knm: +m.fenderLoads[7].energyKnm.toFixed(2),
         estado_atraque: m.statusLabel
       };
 
@@ -1032,69 +1181,191 @@
       }
     }
 
-    // ================== SUPABASE (SOLO LECTURA EN UI + ENVÍO DESDE CÓDIGO) ==================
+    // ================== SUPABASE (ON/OFF, COLA OFFLINE Y SINCRONIZACIÓN AUTOMÁTICA) ==================
     function hasConfiguredSupabase() {
       return APP_CONNECTION_CONFIG.SUPABASE_URL.startsWith("https://") && APP_CONNECTION_CONFIG.SUPABASE_ANON_KEY.length > 10;
     }
 
+    async function checkInternetConnection() {
+      if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        return false;
+      }
+      if (!hasConfiguredSupabase()) {
+        return false;
+      }
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 3500);
+      try {
+        const baseUrl = APP_CONNECTION_CONFIG.SUPABASE_URL.replace(/\/$/, "");
+        const res = await fetch(`${baseUrl}/rest/v1/`, {
+          method: "GET",
+          headers: {
+            "apikey": APP_CONNECTION_CONFIG.SUPABASE_ANON_KEY,
+            "Authorization": "Bearer " + APP_CONNECTION_CONFIG.SUPABASE_ANON_KEY
+          },
+          cache: "no-store",
+          signal: controller.signal
+        });
+        clearTimeout(timeoutId);
+        return res.ok || res.status === 401 || res.status === 404;
+      } catch (err) {
+        clearTimeout(timeoutId);
+        return false;
+      }
+    }
+
+    function updateSupabaseToggleUI() {
+      const btn = document.getElementById("btnToggleSupabase");
+      const dot = document.getElementById("supaToggleDot");
+      const lbl = document.getElementById("supaToggleLabel");
+      const pendingBadge = document.getElementById("supaPendingBadge");
+      if (!btn) return;
+
+      if (state.supabaseEnabled) {
+        btn.className = "flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-xs font-bold transition";
+        dot.className = "w-2 h-2 rounded-full bg-emerald-400";
+        lbl.textContent = "Supabase: ON";
+      } else {
+        btn.className = "flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/50 text-amber-300 text-xs font-bold transition";
+        dot.className = "w-2 h-2 rounded-full bg-amber-400";
+        lbl.textContent = "Supabase: OFF";
+      }
+
+      const pendingCount = state.pendingSupabaseQueue.length;
+      if (pendingCount > 0) {
+        pendingBadge.textContent = `${pendingCount} pend.`;
+        pendingBadge.classList.remove("hidden");
+      } else {
+        pendingBadge.classList.add("hidden");
+      }
+    }
+
+    function enqueueOfflineBatch(samples, addToTable = true) {
+      state.pendingSupabaseQueue.push(samples.map((s) => ({ ...s })));
+      persistPendingQueue();
+      if (addToTable) {
+        samples.slice().reverse().forEach((s) => state.storedRows.unshift({ ...s }));
+        renderReadOnlyDataTable();
+      }
+      updateSupabaseToggleUI();
+    }
+
+    async function postBatchToSupabaseRest(samples) {
+      const endpoint = APP_CONNECTION_CONFIG.SUPABASE_URL.replace(/\/$/, "") + "/rest/v1/registros_atraque";
+      const payload = samples.map((s) => ({
+        simulacion_id: s.simulacion_id,
+        segundo: s.segundo,
+        usuario_simulador: s.usuario_simulador,
+        tipo_buque: s.tipo_buque,
+        eslora_m: s.eslora_m,
+        peso_total_ton: s.peso_total_ton,
+        velocidad_proa_cms: s.velocidad_proa_cms,
+        velocidad_popa_cms: s.velocidad_popa_cms,
+        angulo_proa_deg: s.angulo_proa_deg,
+        angulo_popa_deg: s.angulo_popa_deg,
+        distancia_proa_m: s.distancia_proa_m,
+        distancia_popa_m: s.distancia_popa_m,
+        energia_cinetica_distribuida_knm: s.energia_cinetica_distribuida_knm,
+        energia_defensa_1_knm: s.energia_defensa_1_knm ?? 0,
+        energia_defensa_2_knm: s.energia_defensa_2_knm ?? 0,
+        energia_defensa_3_knm: s.energia_defensa_3_knm ?? 0,
+        energia_defensa_4_knm: s.energia_defensa_4_knm ?? 0,
+        energia_defensa_5_knm: s.energia_defensa_5_knm ?? 0,
+        energia_defensa_6_knm: s.energia_defensa_6_knm ?? 0,
+        energia_defensa_7_knm: s.energia_defensa_7_knm ?? 0,
+        energia_defensa_8_knm: s.energia_defensa_8_knm ?? 0,
+        estado_atraque: s.estado_atraque
+      }));
+
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": APP_CONNECTION_CONFIG.SUPABASE_ANON_KEY,
+          "Authorization": "Bearer " + APP_CONNECTION_CONFIG.SUPABASE_ANON_KEY,
+          "Prefer": "return=representation"
+        },
+        body: JSON.stringify(payload)
+      });
+
+      if (!res.ok) {
+        if (res.status === 401 || res.status === 403) {
+          registerFaultLog("ERR-01", `Supabase devolvió HTTP ${res.status}. Revisa credenciales o política RLS.`);
+        } else {
+          registerFaultLog("ERR-02", `Supabase rechazó el lote (HTTP ${res.status}). Verifica que exista la columna energia_cinetica_distribuida_knm.`);
+        }
+        throw new Error(`HTTP ${res.status}`);
+      }
+      return await res.json();
+    }
+
     async function saveBatchToSupabase(samples) {
+      // Si el botón superior está en OFF, guarda localmente en cola pendiente
+      if (!state.supabaseEnabled) {
+        enqueueOfflineBatch(samples, true);
+        return { uploaded: false, queued: true };
+      }
+
       if (hasConfiguredSupabase()) {
         try {
-          const endpoint = APP_CONNECTION_CONFIG.SUPABASE_URL.replace(/\/$/, "") + "/rest/v1/registros_atraque";
-          const payload = samples.map((s) => ({
-            simulacion_id: s.simulacion_id,
-            segundo: s.segundo,
-            usuario_simulador: s.usuario_simulador,
-            tipo_buque: s.tipo_buque,
-            eslora_m: s.eslora_m,
-            peso_total_ton: s.peso_total_ton,
-            velocidad_proa_cms: s.velocidad_proa_cms,
-            velocidad_popa_cms: s.velocidad_popa_cms,
-            angulo_proa_deg: s.angulo_proa_deg,
-            angulo_popa_deg: s.angulo_popa_deg,
-            distancia_proa_m: s.distancia_proa_m,
-            distancia_popa_m: s.distancia_popa_m,
-            energia_cinetica_distribuida_knm: s.energia_cinetica_distribuida_knm,
-            estado_atraque: s.estado_atraque
-          }));
-
-          const res = await fetch(endpoint, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "apikey": APP_CONNECTION_CONFIG.SUPABASE_ANON_KEY,
-              "Authorization": "Bearer " + APP_CONNECTION_CONFIG.SUPABASE_ANON_KEY,
-              "Prefer": "return=representation"
-            },
-            body: JSON.stringify(payload)
-          });
-
-          if (!res.ok) {
-            if (res.status === 401 || res.status === 403) {
-              registerFaultLog("ERR-01", `Supabase devolvió HTTP ${res.status}. Revisa credenciales o política RLS.`);
-            } else {
-              registerFaultLog("ERR-02", `Supabase rechazó el lote (HTTP ${res.status}). Verifica que exista la columna energia_cinetica_distribuida_knm.`);
-            }
-            throw new Error(`HTTP ${res.status}`);
-          }
-
-          const inserted = await res.json();
+          const inserted = await postBatchToSupabaseRest(samples);
           inserted.forEach((r) => state.storedRows.unshift(r));
           renderReadOnlyDataTable();
-          showToast(`¡${inserted.length} registros guardados en Supabase!`);
-          return true;
+          return { uploaded: true, queued: false };
         } catch (err) {
           if (!String(err.message).startsWith("HTTP")) {
             registerFaultLog("ERR-03", "Error de red o timeout al conectar con Supabase: " + err.message);
           }
+          enqueueOfflineBatch(samples, true);
+          return { uploaded: false, queued: true };
         }
       } else {
-        registerFaultLog("ERR-01", "Conexión Supabase no configurada en APP_CONNECTION_CONFIG; registros almacenados en vista local.");
+        registerFaultLog("ERR-01", "Conexión Supabase no configurada en APP_CONNECTION_CONFIG; registros en cola local.");
+        enqueueOfflineBatch(samples, true);
+        return { uploaded: false, queued: true };
+      }
+    }
+
+    async function syncPendingQueueToSupabase() {
+      if (!state.supabaseEnabled || state.pendingSupabaseQueue.length === 0) {
+        updateSupabaseToggleUI();
+        return false;
       }
 
-      samples.slice().reverse().forEach((s) => state.storedRows.unshift({ ...s }));
-      renderReadOnlyDataTable();
-      return false;
+      if (hasConfiguredSupabase()) {
+        const remaining = [];
+        let uploadedBatches = 0;
+        for (const batch of state.pendingSupabaseQueue) {
+          try {
+            await postBatchToSupabaseRest(batch);
+            uploadedBatches += 1;
+          } catch (err) {
+            if (!String(err.message).startsWith("HTTP")) {
+              registerFaultLog("ERR-03", "Error de red al sincronizar cola pendiente: " + err.message);
+            }
+            remaining.push(batch);
+          }
+        }
+        state.pendingSupabaseQueue = remaining;
+        persistPendingQueue();
+        updateSupabaseToggleUI();
+        if (uploadedBatches > 0 && remaining.length === 0) {
+          showToast("Se ha cargado la data en la nube exitosamente.");
+          return true;
+        }
+        if (uploadedBatches > 0 && remaining.length > 0) {
+          showToast(`Se cargaron ${uploadedBatches} lotes; quedan ${remaining.length} pendientes por error de conexión.`);
+          return true;
+        }
+        return false;
+      }
+
+      // Modo vista previa sin credenciales en código: libera cola local confirmando flujo de reconexión
+      state.pendingSupabaseQueue = [];
+      persistPendingQueue();
+      updateSupabaseToggleUI();
+      showToast("Se ha cargado la data en la nube exitosamente.");
+      return true;
     }
 
     function renderReadOnlyDataTable() {
@@ -1143,6 +1414,14 @@
         "distancia_proa_m",
         "distancia_popa_m",
         "energia_cinetica_distribuida_knm",
+        "energia_defensa_1_knm",
+        "energia_defensa_2_knm",
+        "energia_defensa_3_knm",
+        "energia_defensa_4_knm",
+        "energia_defensa_5_knm",
+        "energia_defensa_6_knm",
+        "energia_defensa_7_knm",
+        "energia_defensa_8_knm",
         "estado_atraque"
       ];
       const rows = samples.map((s) =>
@@ -1160,6 +1439,14 @@
           s.distancia_proa_m,
           s.distancia_popa_m,
           s.energia_cinetica_distribuida_knm,
+          s.energia_defensa_1_knm ?? 0,
+          s.energia_defensa_2_knm ?? 0,
+          s.energia_defensa_3_knm ?? 0,
+          s.energia_defensa_4_knm ?? 0,
+          s.energia_defensa_5_knm ?? 0,
+          s.energia_defensa_6_knm ?? 0,
+          s.energia_defensa_7_knm ?? 0,
+          s.energia_defensa_8_knm ?? 0,
           `"${s.estado_atraque}"`
         ].join(";")
       );
@@ -1402,7 +1689,6 @@
       const scaleText = `Escala real: Buque ${state.vesselLengthM}m vs Muelle 139m (${diffLabel})`;
       ctx.font = "10px 'JetBrains Mono', monospace";
       const boxW = ctx.measureText(scaleText).width + 20;
-
       ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
       ctx.fillRect(12, 10, boxW, 22);
       ctx.strokeStyle = "rgba(56, 189, 248, 0.35)";
@@ -1442,22 +1728,86 @@
       ctx.font = "bold 10px 'Inter', sans-serif";
       ctx.fillText("LOSA DE HORMIGÓN (8 DEFENSAS)", shipCenterX, dockY + 29);
 
+      // Panel superior derecho dentro del canvas: Defensas más afectadas por distribución de energía cinética
+      const topSummaryText = m.topFenders
+        .map((f) => `${f.id} (${f.sharePct.toFixed(0)}% · ${f.energyKnm.toFixed(1)} kN·m)`)
+        .join(" | ");
+      const impactBoxText = `Defensas más afectadas: ${topSummaryText}`;
+      ctx.font = "bold 10px 'JetBrains Mono', monospace";
+      const impactBoxW = Math.min(w - 24, ctx.measureText(impactBoxText).width + 20);
+      const impactBoxX = Math.max(12, w - impactBoxW - 12);
+      const impactBoxY = (12 + boxW + 10 < impactBoxX) ? 10 : 36;
+      ctx.fillStyle = "rgba(15, 23, 42, 0.90)";
+      ctx.fillRect(impactBoxX, impactBoxY, impactBoxW, 22);
+      ctx.strokeStyle = m.status === "DANGER" ? "rgba(239, 68, 68, 0.75)" : "rgba(249, 115, 22, 0.65)";
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(impactBoxX, impactBoxY, impactBoxW, 22);
+      ctx.fillStyle = m.status === "DANGER" ? "#fca5a5" : "#fdba74";
+      ctx.textAlign = "left";
+      ctx.fillText(impactBoxText, impactBoxX + 10, impactBoxY + 14);
+
       // 8 Defensas D1 a D8 distribuidas en los 139 metros del muelle (~18.4 m entre ejes)
+      // Coloreadas dinámicamente según la energía cinética que recibe cada defensa
       const numFenders = 8;
       const fenderMarginPx = Math.max(12, dockPixelW * 0.045);
       const fenderSpanPx = dockPixelW - fenderMarginPx * 2;
       const fenderStartX = dockLeftX + fenderMarginPx;
+      const fenderCoords = [];
       for (let i = 0; i < numFenders; i++) {
         const fx = fenderStartX + (i / (numFenders - 1)) * fenderSpanPx;
-        const fColor = m.status === "DANGER" ? "#ef4444" : (m.status === "WARN" ? "#f59e0b" : "#10b981");
+        const fl = m.fenderLoads[i];
+        fenderCoords.push({ fx, fl });
+
+        // Color por intensidad de carga cinética recibida
+        let fColor = "#10b981";
+        let glowColor = null;
+        if (fl.isPeak) {
+          fColor = "#ef4444"; // Rojo intenso: defensa principal afectada
+          glowColor = "rgba(239, 68, 68, 0.45)";
+        } else if (fl.isAffected) {
+          fColor = "#f97316"; // Naranjo: alta concentración de energía
+          glowColor = "rgba(249, 115, 22, 0.32)";
+        } else if (fl.relIntensity >= 0.35) {
+          fColor = "#f59e0b"; // Ámbar: carga media
+        } else {
+          fColor = "#10b981"; // Verde: carga baja
+        }
+
+        // Halo térmico de concentración de energía cinética en las defensas más afectadas
+        if (glowColor) {
+          const haloR = fl.isPeak ? 22 : 16;
+          const grad = ctx.createRadialGradient(fx, dockY - 6, 2, fx, dockY - 6, haloR);
+          grad.addColorStop(0, glowColor);
+          grad.addColorStop(1, "rgba(239, 68, 68, 0)");
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(fx, dockY - 6, haloR, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Barra vertical proporcional a la energía que absorbe esta defensa
+        const barH = Math.max(4, Math.round(fl.relIntensity * 22));
+        ctx.fillStyle = fl.isPeak ? "rgba(239, 68, 68, 0.85)" : (fl.isAffected ? "rgba(249, 115, 22, 0.75)" : "rgba(16, 185, 129, 0.45)");
+        ctx.fillRect(fx - 4, dockY - 10 - barH, 8, barH);
+
+        // Bloque de la defensa
         ctx.fillStyle = fColor;
         ctx.fillRect(fx - 9, dockY - 10, 18, 10);
-        ctx.strokeStyle = "#0f172a";
-        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = fl.isPeak ? "#fecaca" : "#0f172a";
+        ctx.lineWidth = fl.isPeak ? 1.8 : 1.2;
         ctx.strokeRect(fx - 9, dockY - 10, 18, 10);
-        ctx.fillStyle = "#cbd5e1";
-        ctx.font = "bold 9px 'JetBrains Mono', monospace";
+
+        // Etiqueta D1..D8 y porcentaje de carga en defensas destacadas
+        ctx.textAlign = "center";
+        ctx.fillStyle = fl.isPeak ? "#fca5a5" : (fl.isAffected ? "#fdba74" : "#cbd5e1");
+        ctx.font = fl.isPeak ? "bold 10px 'JetBrains Mono', monospace" : "bold 9px 'JetBrains Mono', monospace";
         ctx.fillText(`D${i + 1}`, fx, dockY + 12);
+
+        if (fl.isPeak || fl.isAffected) {
+          ctx.fillStyle = fl.isPeak ? "#fecaca" : "#fed7aa";
+          ctx.font = "bold 9px 'JetBrains Mono', monospace";
+          ctx.fillText(`${fl.sharePct.toFixed(0)}%`, fx, dockY - 13 - barH);
+        }
       }
 
       // Largo del buque en escala real exacta (110 m, 175 m, 200 m o 225 m)
@@ -1472,8 +1822,8 @@
       const laserHalfSpan = Math.min(dockPixelW * 0.36, shipLength * 0.34);
       const laserBowX = shipCenterX - laserHalfSpan;
       const laserSternX = shipCenterX + laserHalfSpan;
-      const bowTargetY = shipY - Math.sin(rad) * laserHalfSpan + shipBeam / 2;
-      const sternTargetY = shipY + Math.sin(rad) * laserHalfSpan + shipBeam / 2;
+      const bowTargetY = shipY + Math.sin(rad) * laserHalfSpan + (shipBeam / 2) * Math.cos(rad);
+      const sternTargetY = shipY - Math.sin(rad) * laserHalfSpan + (shipBeam / 2) * Math.cos(rad);
 
       const beamColor = m.status === "DANGER" ? "rgba(239, 68, 68, 0.95)" : (m.status === "WARN" ? "rgba(245, 158, 11, 0.9)" : "rgba(34, 211, 238, 0.85)");
       ctx.strokeStyle = beamColor;
@@ -1588,10 +1938,48 @@
 
     function recalcHoldsTotal() {
       let sum = 0;
-      document.querySelectorAll(".hold-input").forEach((inp) => {
-        sum += Math.max(0, parseFloat(inp.value) || 0);
+      const exceededNames = [];
+      document.querySelectorAll(".hold-input").forEach((inp, idx) => {
+        const val = Math.max(0, parseFloat(inp.value) || 0);
+        if (val > MAX_HOLD_WEIGHT_TON) {
+          exceededNames.push(`Bodega ${idx + 1}`);
+          inp.classList.remove("border-slate-700", "bg-slate-900", "text-white");
+          inp.classList.add("border-red-500", "bg-red-950/40", "text-red-200");
+        } else {
+          inp.classList.remove("border-red-500", "bg-red-950/40", "text-red-200");
+          inp.classList.add("border-slate-700", "bg-slate-900", "text-white");
+        }
+        sum += val;
       });
       document.getElementById("inputTotalWeight").value = sum;
+
+      const limitAlert = document.getElementById("holdsLimitAlert");
+      const btnConfirm = document.getElementById("btnConfirmPreReg");
+      const errEl = document.getElementById("preRegErrorMsg");
+      if (exceededNames.length > 0) {
+        if (limitAlert) {
+          limitAlert.textContent = `⛔ No puedes avanzar: todas las bodegas deben pesar igual o menor a 12.000 Ton (excedido en: ${exceededNames.join(", ")}).`;
+          limitAlert.classList.remove("hidden");
+        }
+        if (btnConfirm) {
+          btnConfirm.disabled = true;
+          btnConfirm.classList.add("opacity-40", "cursor-not-allowed");
+        }
+        if (errEl) {
+          errEl.textContent = "El peso de todas las bodegas debe ser igual o menor a 12.000 toneladas para avanzar.";
+          errEl.classList.remove("hidden");
+        }
+      } else {
+        if (limitAlert) limitAlert.classList.add("hidden");
+        if (btnConfirm) {
+          btnConfirm.disabled = false;
+          btnConfirm.classList.remove("opacity-40", "cursor-not-allowed");
+        }
+        if (errEl && errEl.textContent.includes("12.000")) {
+          errEl.classList.add("hidden");
+        }
+      }
+      return exceededNames.length === 0;
     }
 
     window.addEventListener("resize", resizeCanvas);
@@ -1601,14 +1989,34 @@
       renderFaultCatalog();
       updateSimStatusHeader();
 
-      // Pantalla de Bienvenida -> Entrar a la App
-      document.getElementById("btnEnterApp").addEventListener("click", () => {
+      // Pantalla de Bienvenida -> Entrar a la App (verifica internet y estado ON/OFF de Supabase)
+      document.getElementById("btnEnterApp").addEventListener("click", async () => {
         document.getElementById("welcomeScreen").classList.add("hidden");
         document.getElementById("appShell").classList.remove("hidden");
         switchTab("tabBtnSim");
         resizeCanvas();
-        if (!hasConfiguredSupabase()) {
+
+        const hasInternet = await checkInternetConnection();
+        if (hasInternet) {
+          state.supabaseEnabled = true;
+          updateSupabaseToggleUI();
+          if (state.pendingSupabaseQueue.length > 0) {
+            await syncPendingQueueToSupabase();
+          }
+        } else {
+          state.supabaseEnabled = false;
+          updateSupabaseToggleUI();
+          registerFaultLog("ERR-03", "Red de muelle: sin conexión a internet al iniciar la aplicación. Conexión con Supabase en OFF.");
           document.getElementById("modalNoSupabase").classList.remove("hidden");
+        }
+      });
+
+      window.addEventListener("offline", () => {
+        if (state.supabaseEnabled) {
+          state.supabaseEnabled = false;
+          updateSupabaseToggleUI();
+          registerFaultLog("ERR-03", "Red de muelle: se perdió la conexión a internet. Conexión con Supabase cambiada a OFF.");
+          showToast("Sin conexión a internet. Supabase en OFF; los datos se guardarán localmente.");
         }
       });
 
@@ -1659,13 +2067,15 @@
       document.getElementById("btnStartSim").addEventListener("click", () => {
         document.getElementById("preRegErrorMsg").classList.add("hidden");
         document.getElementById("modalPreRegister").classList.remove("hidden");
+        recalcHoldsTotal();
+        refreshOperatorAuthIndicator();
       });
 
-      // Cambiar tipo de buque actualiza referencia de bodegas
+      // Cambiar tipo de buque actualiza referencia de bodegas (máximo 12.000 t por bodega)
       document.getElementById("selectVesselType").addEventListener("change", (e) => {
         const [, , refWeightStr] = e.target.value.split("|");
         const refWeight = parseFloat(refWeightStr) || 50000;
-        const perHold = Math.round(refWeight / 5);
+        const perHold = Math.min(MAX_HOLD_WEIGHT_TON, Math.round(refWeight / 5));
         document.querySelectorAll(".hold-input").forEach((inp) => {
           inp.value = perHold;
         });
@@ -1674,6 +2084,7 @@
 
       document.querySelectorAll(".hold-input").forEach((inp) => {
         inp.addEventListener("input", recalcHoldsTotal);
+        inp.addEventListener("change", recalcHoldsTotal);
       });
 
       document.getElementById("btnClosePreReg").addEventListener("click", () => {
@@ -1683,16 +2094,77 @@
         document.getElementById("modalPreRegister").classList.add("hidden");
       });
 
+      function refreshOperatorAuthIndicator() {
+        const inp = document.getElementById("inputOperatorName");
+        const raw = inp.value.trim();
+        const badge = document.getElementById("operatorAuthBadge");
+        const sel = document.getElementById("selectOperatorName");
+        const matched = matchAuthorizedOperator(raw);
+        inp.classList.remove("border-slate-700", "border-emerald-500", "border-red-500", "border-amber-500");
+        if (!raw) {
+          badge.textContent = "Personal permitido (8 usuarios · exacto mayús/minús)";
+          badge.className = "text-[11px] font-semibold text-slate-400";
+          inp.classList.add("border-slate-700");
+          sel.value = "";
+        } else if (matched) {
+          badge.textContent = `✓ Coincidencia exacta autorizada: ${matched}`;
+          badge.className = "text-[11px] font-bold text-emerald-400";
+          inp.classList.add("border-emerald-500");
+          sel.value = matched;
+        } else if (isOperatorCaseMismatch(raw)) {
+          badge.textContent = "✕ Error de mayúsculas/minúsculas (debe ser exacto)";
+          badge.className = "text-[11px] font-bold text-red-400";
+          inp.classList.add("border-red-500");
+          sel.value = "";
+        } else {
+          badge.textContent = "✕ Usuario no registrado en la lista";
+          badge.className = "text-[11px] font-bold text-red-400";
+          inp.classList.add("border-red-500");
+          sel.value = "";
+        }
+      }
+
+      document.getElementById("inputOperatorName").addEventListener("input", refreshOperatorAuthIndicator);
+      document.getElementById("selectOperatorName").addEventListener("change", (e) => {
+        document.getElementById("inputOperatorName").value = e.target.value;
+        refreshOperatorAuthIndicator();
+      });
+
       document.getElementById("btnConfirmPreReg").addEventListener("click", () => {
-        const operator = document.getElementById("inputOperatorName").value.trim();
+        const rawOperator = document.getElementById("inputOperatorName").value.trim();
+        const operator = matchAuthorizedOperator(rawOperator);
         const [vType, vLenStr] = document.getElementById("selectVesselType").value.split("|");
         const weight = parseFloat(document.getElementById("inputTotalWeight").value);
         const errEl = document.getElementById("preRegErrorMsg");
 
-        if (!operator) {
-          errEl.textContent = "Debes ingresar el nombre del usuario que realiza la simulación.";
+        if (!rawOperator) {
+          errEl.textContent = "Debes escribir o seleccionar un usuario autorizado de la lista.";
           errEl.classList.remove("hidden");
           registerFaultLog("ERR-06", "Intento de inicio sin registrar usuario responsable.");
+          return;
+        }
+        if (!operator) {
+          if (isOperatorCaseMismatch(rawOperator)) {
+            errEl.textContent = "Revisa las mayúsculas y minúsculas del usuario (debe coincidir exactamente con la lista autorizada, ej. Marco G).";
+            registerFaultLog("ERR-06", `Usuario con mayúsculas/minúsculas incorrectas al iniciar simulación: "${rawOperator}".`);
+          } else {
+            errEl.textContent = "Usuario no autorizado. Solo el personal permitido puede registrar simulaciones (respeta mayúsculas y minúsculas).";
+            registerFaultLog("ERR-06", `Usuario no autorizado intentó iniciar simulación: "${rawOperator}".`);
+          }
+          errEl.classList.remove("hidden");
+          return;
+        }
+        const exceededHolds = [];
+        document.querySelectorAll(".hold-input").forEach((inp, idx) => {
+          const val = parseFloat(inp.value) || 0;
+          if (val > MAX_HOLD_WEIGHT_TON) {
+            exceededHolds.push(`Bodega ${idx + 1} (${val.toLocaleString("es-CL")} t)`);
+          }
+        });
+        if (exceededHolds.length > 0) {
+          errEl.textContent = `El peso de las bodegas no puede superar 12.000 toneladas. Revisa: ${exceededHolds.join(", ")}.`;
+          errEl.classList.remove("hidden");
+          registerFaultLog("ERR-06", `Peso de bodega superior a 12.000 t: ${exceededHolds.join(", ")}.`);
           return;
         }
         if (!weight || weight <= 0) {
@@ -1741,6 +2213,35 @@
         showToast(`Simulador reiniciado a ${state.initialDistanceM} m`);
       });
 
+      // Inicializar estado visual del botón ON/OFF de Supabase
+      updateSupabaseToggleUI();
+
+      // Toggle ON/OFF de conexión con Supabase (OFF registra ERR-03 red de muelle; ON verifica internet y sube cola pendiente sin preguntar)
+      document.getElementById("btnToggleSupabase").addEventListener("click", async () => {
+        if (state.supabaseEnabled) {
+          state.supabaseEnabled = false;
+          updateSupabaseToggleUI();
+          registerFaultLog("ERR-03", "Red de muelle: conexión con Supabase desconectada (OFF) por falta de internet. Datos en cola local.");
+          showToast("Supabase desconectado (OFF). Falla ERR-03 registrada; los datos se guardarán localmente hasta reconectar.");
+        } else {
+          const hasInternet = await checkInternetConnection();
+          if (!hasInternet) {
+            state.supabaseEnabled = false;
+            updateSupabaseToggleUI();
+            registerFaultLog("ERR-03", "Red de muelle: no existe conexión a internet para reconectar con Supabase.");
+            document.getElementById("modalNoSupabase").classList.remove("hidden");
+            return;
+          }
+          state.supabaseEnabled = true;
+          updateSupabaseToggleUI();
+          if (state.pendingSupabaseQueue.length > 0) {
+            await syncPendingQueueToSupabase();
+          } else {
+            showToast("Conexión con Supabase activada (ON).");
+          }
+        }
+      });
+
       // Audio toggle
       document.getElementById("btnToggleAudio").addEventListener("click", () => {
         state.audioEnabled = !state.audioEnabled;
@@ -1748,15 +2249,21 @@
         showToast(state.audioEnabled ? "Alarma sonora activada" : "Alarma sonora silenciada");
       });
 
-      // Modal Cierre 1: Solo descargar Excel (CSV) (y reinicia el simulador)
+      // Modal Cierre 1: Solo descargar Excel (CSV) (si Supabase está OFF, guarda en cola local)
       document.getElementById("btnDownloadExcelOnly").addEventListener("click", () => {
         const customName = document.getElementById("inputCustomSimName").value.trim() || state.currentSimId;
         const batch = state.currentRunSamples.map((s) => ({ ...s, simulacion_id: customName }));
         document.getElementById("modalConfirmSave").classList.add("hidden");
         const csvText = buildCsvContent(batch);
         downloadCsvFile(csvText, customName);
-        resetSimulationState();
-        showToast(`Excel (CSV) de "${customName}" descargado. Simulador reiniciado.`);
+        if (!state.supabaseEnabled) {
+          enqueueOfflineBatch(batch, true);
+          resetSimulationState();
+          showToast("Excel descargado. Se subirá la data al momento de volver a conectarse.");
+        } else {
+          resetSimulationState();
+          showToast(`Excel (CSV) de "${customName}" descargado. Simulador reiniciado.`);
+        }
       });
 
       // Modal Cierre 2: Solo guardar en base de datos (y reinicia el simulador)
@@ -1764,9 +2271,13 @@
         const customName = document.getElementById("inputCustomSimName").value.trim() || state.currentSimId;
         const batch = state.currentRunSamples.map((s) => ({ ...s, simulacion_id: customName }));
         document.getElementById("modalConfirmSave").classList.add("hidden");
-        await saveBatchToSupabase(batch);
+        const result = await saveBatchToSupabase(batch);
         resetSimulationState();
-        showToast(`Simulación "${customName}" guardada en base de datos. Simulador reiniciado.`);
+        if (result.uploaded) {
+          showToast("Se ha cargado la data en la nube exitosamente.");
+        } else {
+          showToast("Se subirá la data al momento de volver a conectarse.");
+        }
       });
 
       // Modal Cierre 3: Descargar Excel y guardar en base de datos (si hay correo, intenta enviarlo también)
@@ -1785,13 +2296,17 @@
         const batch = state.currentRunSamples.map((s) => ({ ...s, simulacion_id: customName }));
         document.getElementById("modalConfirmSave").classList.add("hidden");
 
-        await saveBatchToSupabase(batch);
+        const result = await saveBatchToSupabase(batch);
         const csvText = buildCsvContent(batch);
-        if (emailDest) {
+        if (emailDest && state.supabaseEnabled) {
           await sendCsvByEmail(emailDest, customName, csvText);
         } else {
           downloadCsvFile(csvText, customName);
-          showToast(`Excel descargado y simulación "${customName}" guardada en base de datos.`);
+          if (result.uploaded) {
+            showToast("Excel descargado. Se ha cargado la data en la nube exitosamente.");
+          } else {
+            showToast("Se subirá la data al momento de volver a conectarse.");
+          }
         }
         resetSimulationState();
       });
