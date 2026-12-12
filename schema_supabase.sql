@@ -6,7 +6,15 @@ alter table public.registros_atraque
   add column if not exists tipo_buque text,
   add column if not exists eslora_m numeric(6,2),
   add column if not exists peso_total_ton numeric(10,2),
-  add column if not exists energia_cinetica_distribuida_knm numeric(8,2);
+  add column if not exists energia_cinetica_distribuida_knm numeric(8,2),
+  add column if not exists energia_defensa_1_knm numeric(8,2) default 0,
+  add column if not exists energia_defensa_2_knm numeric(8,2) default 0,
+  add column if not exists energia_defensa_3_knm numeric(8,2) default 0,
+  add column if not exists energia_defensa_4_knm numeric(8,2) default 0,
+  add column if not exists energia_defensa_5_knm numeric(8,2) default 0,
+  add column if not exists energia_defensa_6_knm numeric(8,2) default 0,
+  add column if not exists energia_defensa_7_knm numeric(8,2) default 0,
+  add column if not exists energia_defensa_8_knm numeric(8,2) default 0;
 
 -- =====================================================================
 -- 2. SI VAS A CREAR LA TABLA DESDE CERO EN SUPABASE, EJECUTA ESTO:
@@ -26,6 +34,14 @@ create table if not exists public.registros_atraque (
   distancia_proa_m numeric(6,2) not null,
   distancia_popa_m numeric(6,2) not null,
   energia_cinetica_distribuida_knm numeric(8,2) not null,
+  energia_defensa_1_knm numeric(8,2) not null default 0,
+  energia_defensa_2_knm numeric(8,2) not null default 0,
+  energia_defensa_3_knm numeric(8,2) not null default 0,
+  energia_defensa_4_knm numeric(8,2) not null default 0,
+  energia_defensa_5_knm numeric(8,2) not null default 0,
+  energia_defensa_6_knm numeric(8,2) not null default 0,
+  energia_defensa_7_knm numeric(8,2) not null default 0,
+  energia_defensa_8_knm numeric(8,2) not null default 0,
   estado_atraque text not null,
   created_at timestamptz default now()
 );
