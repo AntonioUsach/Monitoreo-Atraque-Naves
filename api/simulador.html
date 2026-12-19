@@ -103,8 +103,12 @@
           </button>
         </nav>
 
-        <!-- Estado Global, Toggle Supabase ON/OFF, Sonido y Botón Salir (Presente en todas las pestañas) -->
+        <!-- Estado Global, Usuario Activo, Toggle Supabase ON/OFF, Sonido y Botón Salir -->
         <div class="flex flex-wrap items-center gap-2">
+          <div id="loggedInUserBadge" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800/90 border border-slate-700 text-cyan-200 text-xs font-bold">
+            <span>👤</span>
+            <span id="loggedInUserText">Sin sesión</span>
+          </div>
           <button id="btnToggleSupabase" type="button" title="Activar o desactivar conexión con Supabase" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-xs font-bold transition">
             <span id="supaToggleDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
             <span id="supaToggleLabel">Supabase: ON</span>
@@ -356,10 +360,8 @@
               </p>
             </div>
             <div class="flex items-center gap-2">
+              <span id="lastUsersBadge" class="text-xs px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-emerald-300 font-semibold">Últimos 3 usuarios: —</span>
               <span id="totalStoredBadge" class="text-xs px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-cyan-300 mono font-semibold">0 filas</span>
-              <button id="btnRefreshSupabase" type="button" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition">
-                🔄 Sincronizar Supabase
-              </button>
             </div>
           </div>
 
@@ -440,6 +442,62 @@
       </section>
 
     </main>
+  </div>
+
+  <!-- ===================== MODAL 0: INICIO DE SESIÓN (OPERADORES AUTORIZADOS) ===================== -->
+  <div id="modalLogin" class="fixed inset-0 z-50 hidden bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-cyan-500/40 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-500/40 flex items-center justify-center text-lg">
+            🔐
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-white">Inicio de Sesión</h3>
+            <p class="text-xs text-slate-400">Identifícate con un usuario autorizado antes de ingresar al sistema.</p>
+          </div>
+        </div>
+        <button id="btnCloseLogin" type="button" class="text-slate-400 hover:text-white text-sm font-bold px-2 py-1">✕</button>
+      </div>
+
+      <div class="space-y-2.5 text-xs">
+        <div class="flex items-center justify-between">
+          <label for="inputLoginOperator" class="block font-semibold text-slate-200">Operador Autorizado *</label>
+          <span id="loginAuthBadge" class="text-[11px] font-semibold text-slate-400">Personal permitido (8 usuarios · exacto mayús/minús)</span>
+        </div>
+        <div class="space-y-2">
+          <input id="inputLoginOperator" type="text" list="authorizedOperatorsList" placeholder="Escribe tu nombre exacto (ej: Marco G)" autocomplete="off" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-white focus:outline-none focus:border-cyan-400" />
+          <select id="selectLoginOperator" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-white focus:outline-none focus:border-cyan-400">
+            <option value="">— O seleccionar de la lista autorizada —</option>
+            <option value="Marco G">Marco G</option>
+            <option value="Daniela C">Daniela C</option>
+            <option value="Danitza R">Danitza R</option>
+            <option value="Loreto R">Loreto R</option>
+            <option value="Mauricio B">Mauricio B</option>
+            <option value="Antonio M">Antonio M</option>
+            <option value="Leonardo G">Leonardo G</option>
+            <option value="Cristian P">Cristian P</option>
+          </select>
+        </div>
+        <div class="pt-1 space-y-1">
+          <label for="inputLoginPassword" class="block font-semibold text-slate-200">Contraseña *</label>
+          <div class="relative">
+            <input id="inputLoginPassword" type="password" placeholder="Ingresa la contraseña de acceso" autocomplete="current-password" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 pr-10 text-white focus:outline-none focus:border-cyan-400" />
+            <button id="btnToggleLoginPwd" type="button" title="Mostrar u ocultar contraseña" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs px-1">👁️</button>
+          </div>
+        </div>
+        <p id="loginErrorMsg" class="hidden text-red-400 font-semibold"></p>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+        <button id="btnCancelLogin" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold border border-slate-700 transition">
+          Cancelar
+        </button>
+        <button id="btnConfirmLogin" type="button" class="px-5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold shadow transition">
+          Ingresar al Sistema
+        </button>
+      </div>
+    </div>
   </div>
 
   <!-- ===================== MODAL 1: PRE-REGISTRO ANTES DE SIMULAR ===================== -->
@@ -710,6 +768,7 @@
       "Leonardo G",
       "Cristian P"
     ];
+    const AUTHORIZED_PASSWORD = "Operaciones123";
 
     const PENDING_QUEUE_STORAGE_KEY = "atraque_naves_tgn_pending_queue_v1";
 
@@ -752,6 +811,8 @@
       running: false,
       audioEnabled: true,
       supabaseEnabled: true,
+      manualSupabaseOff: false,
+      loggedInOperator: "",
       pendingSupabaseQueue: loadPendingQueue(),
       initialDistanceM: 45.0,
       distanceM: 45.0,
@@ -782,7 +843,7 @@
       document.getElementById("toastText").textContent = msg;
       box.classList.remove("hidden");
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => box.classList.add("hidden"), 3200);
+      window._toastTimer = setTimeout(() => box.classList.add("hidden"), 5200);
     }
 
     // ================== REGISTRO DE LOGS DE FALLAS ==================
@@ -1368,18 +1429,66 @@
       return true;
     }
 
+    async function fetchRecentThreeUsersFromSupabase() {
+      if (!state.supabaseEnabled || !hasConfiguredSupabase()) return;
+      try {
+        const endpoint = APP_CONNECTION_CONFIG.SUPABASE_URL.replace(/\/$/, "") + "/rest/v1/registros_atraque?select=*&order=id.desc&limit=1000";
+        const res = await fetch(endpoint, {
+          method: "GET",
+          headers: {
+            "apikey": APP_CONNECTION_CONFIG.SUPABASE_ANON_KEY,
+            "Authorization": "Bearer " + APP_CONNECTION_CONFIG.SUPABASE_ANON_KEY
+          },
+          cache: "no-store"
+        });
+        if (!res.ok) return;
+        const rows = await res.json();
+        if (Array.isArray(rows)) {
+          const pendingFlat = state.pendingSupabaseQueue.flat();
+          state.storedRows = [...pendingFlat, ...rows];
+          renderReadOnlyDataTable();
+        }
+      } catch (err) {
+        // Mantiene los registros locales si la consulta silenciosa falla
+      }
+    }
+
+    function filterRowsLastThreeUsers(rows) {
+      const recentUsers = [];
+      for (const r of rows) {
+        const u = String(r.usuario_simulador || "").trim();
+        if (u && !recentUsers.includes(u)) {
+          recentUsers.push(u);
+          if (recentUsers.length === 3) break;
+        }
+      }
+      if (recentUsers.length === 0) return { users: [], rows: [] };
+      const allowedSet = new Set(recentUsers);
+      return {
+        users: recentUsers,
+        rows: rows.filter((r) => allowedSet.has(String(r.usuario_simulador || "").trim()))
+      };
+    }
+
     function renderReadOnlyDataTable() {
       const tbody = document.getElementById("supabaseTableBody");
-      document.getElementById("totalStoredBadge").textContent = `${state.storedRows.length} filas`;
-      document.getElementById("tabDataCount").textContent = String(state.storedRows.length);
+      const { users: recentUsers, rows: filteredRows } = filterRowsLastThreeUsers(state.storedRows);
+      document.getElementById("totalStoredBadge").textContent = `${filteredRows.length} filas`;
+      document.getElementById("tabDataCount").textContent = String(filteredRows.length);
+      const usersBadge = document.getElementById("lastUsersBadge");
+      if (usersBadge) {
+        usersBadge.textContent = recentUsers.length > 0
+          ? `Últimos ${recentUsers.length} usuario(s): ${recentUsers.join(" · ")}`
+          : "Últimos 3 usuarios: —";
+      }
       tbody.innerHTML = "";
 
-      if (state.storedRows.length === 0) {
+      if (filteredRows.length === 0) {
         tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-500">No hay registros almacenados aún. Completa una simulación y guárdala para visualizar los datos aquí.</td></tr>`;
         return;
       }
 
-      state.storedRows.forEach((r) => {
+      filteredRows.forEach((r) => {
         const isAlert = String(r.estado_atraque).startsWith("ALERTA");
         const badge = `<span class="px-2 py-0.5 rounded ${isAlert ? "bg-red-500/25 text-red-300 font-bold" : "bg-emerald-500/20 text-emerald-300"}">${r.estado_atraque}</span>`;
         const tr = document.createElement("tr");
@@ -1466,11 +1575,15 @@
       URL.revokeObjectURL(url);
     }
 
-    async function sendCsvByEmail(emailDest, simName, csvText) {
-      // Descarga local inmediata del CSV compatible con Excel
-      downloadCsvFile(csvText, simName);
+    async function sendCsvByEmail(emailDest, simName, csvText, skipDownload = false) {
+      if (!skipDownload) {
+        downloadCsvFile(csvText, simName);
+      }
 
-      // Si se ejecuta desde el backend Python (HTTP local o HTTPS), envía el CSV vía /api/enviar_csv
+      if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        return { sent: false, message: "Sin internet para enviar correo; el Excel se descargó localmente." };
+      }
+
       const apiOrigin = (window.location && window.location.origin) ? window.location.origin.replace(/\/$/, "") : "";
       if (apiOrigin.startsWith("http://") || apiOrigin.startsWith("https://")) {
         try {
@@ -1484,22 +1597,26 @@
               csv_contenido: csvText
             })
           });
+          let respData = {};
+          try { respData = await res.json(); } catch (_) {}
+
           if (res.ok) {
-            const respData = await res.json();
             if (respData.status === "enviado") {
-              showToast(`Excel descargado, guardado en BD y enviado a ${emailDest}`);
-              return;
+              return { sent: true, message: `Correo enviado exitosamente a ${emailDest}.` };
             }
             if (respData.status === "csv_descargado_sin_smtp") {
-              showToast("Excel descargado y guardado en BD. Configura SMTP_USER y SMTP_PASS en api/index.py para enviar correos.");
-              return;
+              return { sent: false, message: "Falta configurar SMTP_USER y SMTP_PASS en Vercel o api/index.py para enviar correos." };
             }
+            return { sent: false, message: respData.detalle || "Respuesta inesperada del servidor de correo." };
+          } else {
+            const errDetail = respData.detail || respData.detalle || `HTTP ${res.status}`;
+            return { sent: false, message: `Error al enviar correo (${res.status}): ${errDetail}` };
           }
         } catch (e) {
-          // Si no hay servidor Python activo, conserva la descarga CSV local
+          return { sent: false, message: "No se pudo conectar con /api/enviar_csv. Verifica que la app corra en Vercel o Python local." };
         }
       }
-      showToast("Excel descargado y guardado en BD (inicia el servidor Python para enviar por correo).");
+      return { sent: false, message: "Archivo abierto en modo local (file://). Para enviar correo ejecuta desde Vercel o servidor Python." };
     }
 
     // ================== ACTUALIZACIÓN VISUAL DE INTERFAZ Y ALERTAS ==================
@@ -1933,6 +2050,8 @@
       });
       if (activeBtnId === "tabBtnSim") {
         setTimeout(resizeCanvas, 20);
+      } else if (activeBtnId === "tabBtnData") {
+        fetchRecentThreeUsersFromSupabase();
       }
     }
 
@@ -1989,12 +2108,169 @@
       renderFaultCatalog();
       updateSimStatusHeader();
 
-      // Pantalla de Bienvenida -> Entrar a la App (verifica internet y estado ON/OFF de Supabase)
-      document.getElementById("btnEnterApp").addEventListener("click", async () => {
+      let connectivityMonitorId = null;
+
+      async function handleDeviceRecoveredInternet() {
+        if (state.manualSupabaseOff) return;
+        const hasInternet = await checkInternetConnection();
+        if (!hasInternet) return;
+
+        const wasOff = !state.supabaseEnabled;
+        state.supabaseEnabled = true;
+        updateSupabaseToggleUI();
+
+        if (state.pendingSupabaseQueue.length > 0) {
+          const synced = await syncPendingQueueToSupabase();
+          if (synced) {
+            await fetchRecentThreeUsersFromSupabase();
+          }
+        } else if (wasOff) {
+          showToast("Conexión a internet recuperada. Supabase activado automáticamente (ON).");
+          await fetchRecentThreeUsersFromSupabase();
+        }
+      }
+
+      function handleDeviceLostInternet(reasonText) {
+        if (state.supabaseEnabled) {
+          state.supabaseEnabled = false;
+          updateSupabaseToggleUI();
+          registerFaultLog("ERR-03", reasonText || "Red de muelle: el dispositivo quedó sin internet. Conexión cambiada automáticamente a OFF.");
+          showToast("Sin conexión a internet. Supabase cambió a OFF; los datos se guardarán localmente.");
+        }
+      }
+
+      function startConnectivityMonitor() {
+        if (connectivityMonitorId) clearInterval(connectivityMonitorId);
+        connectivityMonitorId = setInterval(async () => {
+          if (document.getElementById("appShell").classList.contains("hidden")) return;
+          if (state.manualSupabaseOff) return;
+
+          const onlineNow = await checkInternetConnection();
+          if (!onlineNow && state.supabaseEnabled) {
+            handleDeviceLostInternet("Red de muelle: pérdida de internet detectada automáticamente. Supabase en OFF.");
+          } else if (onlineNow && !state.supabaseEnabled) {
+            await handleDeviceRecoveredInternet();
+          }
+        }, 12000);
+      }
+
+      function stopConnectivityMonitor() {
+        if (connectivityMonitorId) {
+          clearInterval(connectivityMonitorId);
+          connectivityMonitorId = null;
+        }
+      }
+
+      function refreshLoginAuthIndicator() {
+        const inp = document.getElementById("inputLoginOperator");
+        const raw = inp.value.trim();
+        const badge = document.getElementById("loginAuthBadge");
+        const sel = document.getElementById("selectLoginOperator");
+        const matched = matchAuthorizedOperator(raw);
+        inp.classList.remove("border-slate-700", "border-emerald-500", "border-red-500");
+        if (!raw) {
+          badge.textContent = "Personal permitido (8 usuarios · exacto mayús/minús)";
+          badge.className = "text-[11px] font-semibold text-slate-400";
+          inp.classList.add("border-slate-700");
+          sel.value = "";
+        } else if (matched) {
+          badge.textContent = `✓ Coincidencia exacta: ${matched}`;
+          badge.className = "text-[11px] font-bold text-emerald-400";
+          inp.classList.add("border-emerald-500");
+          sel.value = matched;
+        } else if (isOperatorCaseMismatch(raw)) {
+          badge.textContent = "✕ Revisar mayúsculas y minúsculas";
+          badge.className = "text-[11px] font-bold text-red-400";
+          inp.classList.add("border-red-500");
+          sel.value = "";
+        } else {
+          badge.textContent = "✕ Usuario no autorizado";
+          badge.className = "text-[11px] font-bold text-red-400";
+          inp.classList.add("border-red-500");
+          sel.value = "";
+        }
+      }
+
+      document.getElementById("inputLoginOperator").addEventListener("input", refreshLoginAuthIndicator);
+      document.getElementById("selectLoginOperator").addEventListener("change", (e) => {
+        document.getElementById("inputLoginOperator").value = e.target.value;
+        refreshLoginAuthIndicator();
+      });
+
+      function closeLoginModal() {
+        document.getElementById("modalLogin").classList.add("hidden");
+      }
+      document.getElementById("btnCloseLogin").addEventListener("click", closeLoginModal);
+      document.getElementById("btnCancelLogin").addEventListener("click", closeLoginModal);
+
+      document.getElementById("btnToggleLoginPwd").addEventListener("click", () => {
+        const pwdInp = document.getElementById("inputLoginPassword");
+        pwdInp.type = pwdInp.type === "password" ? "text" : "password";
+      });
+
+      // Pantalla de Bienvenida -> Abrir Login obligatorio (usuario + contraseña) antes de entrar a la App
+      document.getElementById("btnEnterApp").addEventListener("click", () => {
+        document.getElementById("loginErrorMsg").classList.add("hidden");
+        document.getElementById("inputLoginOperator").value = state.loggedInOperator || "";
+        const pwdInp = document.getElementById("inputLoginPassword");
+        pwdInp.value = "";
+        pwdInp.type = "password";
+        refreshLoginAuthIndicator();
+        document.getElementById("modalLogin").classList.remove("hidden");
+        setTimeout(() => document.getElementById("inputLoginOperator").focus(), 50);
+      });
+
+      // Confirmar Login -> Valida usuario exacto y contraseña antes de entrar a la App
+      document.getElementById("btnConfirmLogin").addEventListener("click", async () => {
+        const raw = document.getElementById("inputLoginOperator").value.trim();
+        const pwd = document.getElementById("inputLoginPassword").value;
+        const operator = matchAuthorizedOperator(raw);
+        const errEl = document.getElementById("loginErrorMsg");
+
+        if (!raw) {
+          errEl.textContent = "Debes escribir o seleccionar un usuario autorizado para ingresar.";
+          errEl.classList.remove("hidden");
+          return;
+        }
+        if (!operator) {
+          if (isOperatorCaseMismatch(raw)) {
+            errEl.textContent = "Revisa las mayúsculas y minúsculas del usuario (debe coincidir exactamente, ej. Marco G).";
+          } else {
+            errEl.textContent = "Usuario no autorizado. Solo el personal permitido puede iniciar sesión.";
+          }
+          errEl.classList.remove("hidden");
+          registerFaultLog("ERR-06", `Intento de inicio de sesión no autorizado: "${raw}".`);
+          return;
+        }
+        if (!pwd) {
+          errEl.textContent = "Debes ingresar la contraseña para iniciar sesión.";
+          errEl.classList.remove("hidden");
+          return;
+        }
+        if (pwd !== AUTHORIZED_PASSWORD) {
+          errEl.textContent = "Contraseña incorrecta. Verifica mayúsculas y minúsculas e inténtalo nuevamente.";
+          errEl.classList.remove("hidden");
+          registerFaultLog("ERR-06", `Contraseña incorrecta al intentar iniciar sesión con usuario "${operator}".`);
+          return;
+        }
+
+        errEl.classList.add("hidden");
+        state.loggedInOperator = operator;
+        state.operatorName = operator;
+        state.manualSupabaseOff = false;
+        document.getElementById("loggedInUserText").textContent = operator;
+        document.getElementById("activeSessionSummary").innerHTML = `Operador: <strong class="text-white">${operator}</strong> · Buque: <strong class="text-cyan-300">${state.vesselType} (${state.vesselLengthM} m)</strong>`;
+
+        document.getElementById("inputOperatorName").value = operator;
+        document.getElementById("selectOperatorName").value = operator;
+        refreshOperatorAuthIndicator();
+
+        closeLoginModal();
         document.getElementById("welcomeScreen").classList.add("hidden");
         document.getElementById("appShell").classList.remove("hidden");
         switchTab("tabBtnSim");
         resizeCanvas();
+        startConnectivityMonitor();
 
         const hasInternet = await checkInternetConnection();
         if (hasInternet) {
@@ -2003,6 +2279,7 @@
           if (state.pendingSupabaseQueue.length > 0) {
             await syncPendingQueueToSupabase();
           }
+          await fetchRecentThreeUsersFromSupabase();
         } else {
           state.supabaseEnabled = false;
           updateSupabaseToggleUI();
@@ -2011,24 +2288,43 @@
         }
       });
 
-      window.addEventListener("offline", () => {
-        if (state.supabaseEnabled) {
-          state.supabaseEnabled = false;
-          updateSupabaseToggleUI();
-          registerFaultLog("ERR-03", "Red de muelle: se perdió la conexión a internet. Conexión con Supabase cambiada a OFF.");
-          showToast("Sin conexión a internet. Supabase en OFF; los datos se guardarán localmente.");
+      document.getElementById("inputLoginOperator").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          document.getElementById("inputLoginPassword").focus();
         }
+      });
+
+      document.getElementById("inputLoginPassword").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          document.getElementById("btnConfirmLogin").click();
+        }
+      });
+
+      window.addEventListener("offline", () => {
+        handleDeviceLostInternet("Red de muelle: el dispositivo perdió la conexión a internet. Conexión cambiada automáticamente a OFF.");
+      });
+
+      window.addEventListener("online", () => {
+        setTimeout(() => {
+          handleDeviceRecoveredInternet();
+        }, 600);
       });
 
       document.getElementById("btnCloseNoSupabase").addEventListener("click", () => {
         document.getElementById("modalNoSupabase").classList.add("hidden");
       });
 
-      // Botón Salir (presente en todas las pestañas) -> Vuelve a bienvenida
+      // Botón Salir (presente en todas las pestañas) -> Cierra sesión y vuelve a bienvenida
       document.getElementById("btnExitApp").addEventListener("click", () => {
         stopSamplingTimer();
+        stopConnectivityMonitor();
         state.running = false;
         state.started = false;
+        state.loggedInOperator = "";
+        state.operatorName = "";
+        document.getElementById("loggedInUserText").textContent = "Sin sesión";
         setDistanceSliderLocked(false);
         updateSimStatusHeader();
         document.getElementById("alertBanner").classList.add("hidden");
@@ -2220,10 +2516,12 @@
       document.getElementById("btnToggleSupabase").addEventListener("click", async () => {
         if (state.supabaseEnabled) {
           state.supabaseEnabled = false;
+          state.manualSupabaseOff = true;
           updateSupabaseToggleUI();
           registerFaultLog("ERR-03", "Red de muelle: conexión con Supabase desconectada (OFF) por falta de internet. Datos en cola local.");
           showToast("Supabase desconectado (OFF). Falla ERR-03 registrada; los datos se guardarán localmente hasta reconectar.");
         } else {
+          state.manualSupabaseOff = false;
           const hasInternet = await checkInternetConnection();
           if (!hasInternet) {
             state.supabaseEnabled = false;
@@ -2239,6 +2537,7 @@
           } else {
             showToast("Conexión con Supabase activada (ON).");
           }
+          await fetchRecentThreeUsersFromSupabase();
         }
       });
 
@@ -2249,21 +2548,39 @@
         showToast(state.audioEnabled ? "Alarma sonora activada" : "Alarma sonora silenciada");
       });
 
-      // Modal Cierre 1: Solo descargar Excel (CSV) (si Supabase está OFF, guarda en cola local)
-      document.getElementById("btnDownloadExcelOnly").addEventListener("click", () => {
+      // Modal Cierre 1: Descargar Excel (CSV) (y enviar por correo si se ingresó correo; si Supabase está OFF, guarda en cola local)
+      document.getElementById("btnDownloadExcelOnly").addEventListener("click", async () => {
         const customName = document.getElementById("inputCustomSimName").value.trim() || state.currentSimId;
+        const emailDest = document.getElementById("inputEmailDest").value.trim();
+        const errEl = document.getElementById("saveModalError");
+
+        if (emailDest && !emailDest.includes("@")) {
+          errEl.textContent = "El correo ingresado no es válido; corrígelo o déjalo vacío.";
+          errEl.classList.remove("hidden");
+          return;
+        }
+
+        errEl.classList.add("hidden");
         const batch = state.currentRunSamples.map((s) => ({ ...s, simulacion_id: customName }));
         document.getElementById("modalConfirmSave").classList.add("hidden");
         const csvText = buildCsvContent(batch);
         downloadCsvFile(csvText, customName);
+
+        let extraMsg = "";
         if (!state.supabaseEnabled) {
           enqueueOfflineBatch(batch, true);
-          resetSimulationState();
-          showToast("Excel descargado. Se subirá la data al momento de volver a conectarse.");
+          extraMsg = "Se subirá la data al momento de volver a conectarse.";
+        }
+
+        if (emailDest) {
+          const emailRes = await sendCsvByEmail(emailDest, customName, csvText, true);
+          showToast(extraMsg ? `${emailRes.message} ${extraMsg}` : `Excel descargado. ${emailRes.message}`);
+        } else if (extraMsg) {
+          showToast(`Excel descargado. ${extraMsg}`);
         } else {
-          resetSimulationState();
           showToast(`Excel (CSV) de "${customName}" descargado. Simulador reiniciado.`);
         }
+        resetSimulationState();
       });
 
       // Modal Cierre 2: Solo guardar en base de datos (y reinicia el simulador)
@@ -2274,13 +2591,14 @@
         const result = await saveBatchToSupabase(batch);
         resetSimulationState();
         if (result.uploaded) {
+          await fetchRecentThreeUsersFromSupabase();
           showToast("Se ha cargado la data en la nube exitosamente.");
         } else {
           showToast("Se subirá la data al momento de volver a conectarse.");
         }
       });
 
-      // Modal Cierre 3: Descargar Excel y guardar en base de datos (si hay correo, intenta enviarlo también)
+      // Modal Cierre 3: Descargar Excel y guardar en base de datos (si hay correo, siempre intenta enviarlo)
       document.getElementById("btnDownloadAndSaveDb").addEventListener("click", async () => {
         const customName = document.getElementById("inputCustomSimName").value.trim() || state.currentSimId;
         const emailDest = document.getElementById("inputEmailDest").value.trim();
@@ -2298,26 +2616,27 @@
 
         const result = await saveBatchToSupabase(batch);
         const csvText = buildCsvContent(batch);
-        if (emailDest && state.supabaseEnabled) {
-          await sendCsvByEmail(emailDest, customName, csvText);
+        downloadCsvFile(csvText, customName);
+
+        const cloudMsg = result.uploaded
+          ? "Se ha cargado la data en la nube exitosamente."
+          : "Se subirá la data al momento de volver a conectarse.";
+
+        if (result.uploaded) {
+          await fetchRecentThreeUsersFromSupabase();
+        }
+
+        if (emailDest) {
+          const emailRes = await sendCsvByEmail(emailDest, customName, csvText, true);
+          showToast(`${cloudMsg} ${emailRes.message}`);
         } else {
-          downloadCsvFile(csvText, customName);
-          if (result.uploaded) {
-            showToast("Excel descargado. Se ha cargado la data en la nube exitosamente.");
-          } else {
-            showToast("Se subirá la data al momento de volver a conectarse.");
-          }
+          showToast(`Excel descargado. ${cloudMsg}`);
         }
         resetSimulationState();
       });
 
       document.getElementById("btnCloseSaveModal").addEventListener("click", () => {
         document.getElementById("modalConfirmSave").classList.add("hidden");
-      });
-
-      document.getElementById("btnRefreshSupabase").addEventListener("click", () => {
-        renderReadOnlyDataTable();
-        showToast("Vista de registros sincronizada (solo lectura)");
       });
 
       requestAnimationFrame(loop);
