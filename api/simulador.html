@@ -478,6 +478,16 @@
             <option value="Leonardo G">Leonardo G</option>
             <option value="Cristian P">Cristian P</option>
           </select>
+          <datalist id="authorizedOperatorsList">
+            <option value="Marco G"></option>
+            <option value="Daniela C"></option>
+            <option value="Danitza R"></option>
+            <option value="Loreto R"></option>
+            <option value="Mauricio B"></option>
+            <option value="Antonio M"></option>
+            <option value="Leonardo G"></option>
+            <option value="Cristian P"></option>
+          </datalist>
         </div>
         <div class="pt-1 space-y-1">
           <label for="inputLoginPassword" class="block font-semibold text-slate-200">Contraseña *</label>
@@ -506,43 +516,12 @@
       <div class="flex items-start justify-between gap-3">
         <div>
           <h3 class="text-base font-bold text-white">Registro Previo de Maniobra</h3>
-          <p class="text-xs text-slate-400">Completa los datos del operador, tipo de buque y peso total de bodegas antes de iniciar la simulación.</p>
+          <p class="text-xs text-slate-400">Selecciona el tipo de buque y el peso por bodegas antes de iniciar la simulación.</p>
         </div>
         <button id="btnClosePreReg" type="button" class="text-slate-400 hover:text-white text-sm font-bold px-2 py-1">✕</button>
       </div>
 
       <div class="space-y-3.5 text-xs">
-        <div class="space-y-2">
-          <div class="flex items-center justify-between gap-2">
-            <label for="inputOperatorName" class="block font-semibold text-slate-200">Usuario autorizado que realiza la simulación *</label>
-            <span id="operatorAuthBadge" class="text-[11px] font-semibold text-slate-400">Personal permitido (8 usuarios)</span>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <input id="inputOperatorName" type="text" list="authorizedOperatorsList" placeholder="Escribir nombre (ej: Marco G)" autocomplete="off" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-white focus:outline-none focus:border-cyan-400" />
-            <select id="selectOperatorName" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-white focus:outline-none focus:border-cyan-400">
-              <option value="">— O seleccionar de la lista —</option>
-              <option value="Marco G">Marco G</option>
-              <option value="Daniela C">Daniela C</option>
-              <option value="Danitza R">Danitza R</option>
-              <option value="Loreto R">Loreto R</option>
-              <option value="Mauricio B">Mauricio B</option>
-              <option value="Antonio M">Antonio M</option>
-              <option value="Leonardo G">Leonardo G</option>
-              <option value="Cristian P">Cristian P</option>
-            </select>
-          </div>
-          <datalist id="authorizedOperatorsList">
-            <option value="Marco G"></option>
-            <option value="Daniela C"></option>
-            <option value="Danitza R"></option>
-            <option value="Loreto R"></option>
-            <option value="Mauricio B"></option>
-            <option value="Antonio M"></option>
-            <option value="Leonardo G"></option>
-            <option value="Cristian P"></option>
-          </datalist>
-        </div>
-
         <div>
           <label for="selectVesselType" class="block font-semibold text-slate-200 mb-1">Tipo de Buque (determina el largo / eslora) *</label>
           <select id="selectVesselType" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-white focus:outline-none focus:border-cyan-400">
@@ -2261,10 +2240,6 @@
         document.getElementById("loggedInUserText").textContent = operator;
         document.getElementById("activeSessionSummary").innerHTML = `Operador: <strong class="text-white">${operator}</strong> · Buque: <strong class="text-cyan-300">${state.vesselType} (${state.vesselLengthM} m)</strong>`;
 
-        document.getElementById("inputOperatorName").value = operator;
-        document.getElementById("selectOperatorName").value = operator;
-        refreshOperatorAuthIndicator();
-
         closeLoginModal();
         document.getElementById("welcomeScreen").classList.add("hidden");
         document.getElementById("appShell").classList.remove("hidden");
@@ -2364,7 +2339,6 @@
         document.getElementById("preRegErrorMsg").classList.add("hidden");
         document.getElementById("modalPreRegister").classList.remove("hidden");
         recalcHoldsTotal();
-        refreshOperatorAuthIndicator();
       });
 
       // Cambiar tipo de buque actualiza referencia de bodegas (máximo 12.000 t por bodega)
@@ -2390,64 +2364,16 @@
         document.getElementById("modalPreRegister").classList.add("hidden");
       });
 
-      function refreshOperatorAuthIndicator() {
-        const inp = document.getElementById("inputOperatorName");
-        const raw = inp.value.trim();
-        const badge = document.getElementById("operatorAuthBadge");
-        const sel = document.getElementById("selectOperatorName");
-        const matched = matchAuthorizedOperator(raw);
-        inp.classList.remove("border-slate-700", "border-emerald-500", "border-red-500", "border-amber-500");
-        if (!raw) {
-          badge.textContent = "Personal permitido (8 usuarios · exacto mayús/minús)";
-          badge.className = "text-[11px] font-semibold text-slate-400";
-          inp.classList.add("border-slate-700");
-          sel.value = "";
-        } else if (matched) {
-          badge.textContent = `✓ Coincidencia exacta autorizada: ${matched}`;
-          badge.className = "text-[11px] font-bold text-emerald-400";
-          inp.classList.add("border-emerald-500");
-          sel.value = matched;
-        } else if (isOperatorCaseMismatch(raw)) {
-          badge.textContent = "✕ Error de mayúsculas/minúsculas (debe ser exacto)";
-          badge.className = "text-[11px] font-bold text-red-400";
-          inp.classList.add("border-red-500");
-          sel.value = "";
-        } else {
-          badge.textContent = "✕ Usuario no registrado en la lista";
-          badge.className = "text-[11px] font-bold text-red-400";
-          inp.classList.add("border-red-500");
-          sel.value = "";
-        }
-      }
-
-      document.getElementById("inputOperatorName").addEventListener("input", refreshOperatorAuthIndicator);
-      document.getElementById("selectOperatorName").addEventListener("change", (e) => {
-        document.getElementById("inputOperatorName").value = e.target.value;
-        refreshOperatorAuthIndicator();
-      });
-
       document.getElementById("btnConfirmPreReg").addEventListener("click", () => {
-        const rawOperator = document.getElementById("inputOperatorName").value.trim();
-        const operator = matchAuthorizedOperator(rawOperator);
+        const operator = state.loggedInOperator || state.operatorName;
         const [vType, vLenStr] = document.getElementById("selectVesselType").value.split("|");
         const weight = parseFloat(document.getElementById("inputTotalWeight").value);
         const errEl = document.getElementById("preRegErrorMsg");
 
-        if (!rawOperator) {
-          errEl.textContent = "Debes escribir o seleccionar un usuario autorizado de la lista.";
-          errEl.classList.remove("hidden");
-          registerFaultLog("ERR-06", "Intento de inicio sin registrar usuario responsable.");
-          return;
-        }
         if (!operator) {
-          if (isOperatorCaseMismatch(rawOperator)) {
-            errEl.textContent = "Revisa las mayúsculas y minúsculas del usuario (debe coincidir exactamente con la lista autorizada, ej. Marco G).";
-            registerFaultLog("ERR-06", `Usuario con mayúsculas/minúsculas incorrectas al iniciar simulación: "${rawOperator}".`);
-          } else {
-            errEl.textContent = "Usuario no autorizado. Solo el personal permitido puede registrar simulaciones (respeta mayúsculas y minúsculas).";
-            registerFaultLog("ERR-06", `Usuario no autorizado intentó iniciar simulación: "${rawOperator}".`);
-          }
+          errEl.textContent = "No hay una sesión activa. Vuelve a iniciar sesión para continuar.";
           errEl.classList.remove("hidden");
+          registerFaultLog("ERR-06", "Intento de inicio de simulación sin sesión de operador activa.");
           return;
         }
         const exceededHolds = [];
