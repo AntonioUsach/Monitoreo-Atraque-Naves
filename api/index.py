@@ -7,6 +7,7 @@ import smtplib
 import urllib.request
 import json
 import os
+import re
 
 app = FastAPI(
     title="Atraque Naves TGN v3 - Monitoreo de Atraque Portuario TGN",
@@ -23,8 +24,8 @@ SUPABASE_KEY = os.environ.get("SUPABASE_KEY", "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXV
 
 SMTP_HOST = os.environ.get("SMTP_HOST", "smtp.gmail.com")
 SMTP_PORT = int(os.environ.get("SMTP_PORT", "587"))
-SMTP_USER = os.environ.get("SMTP_USER", "")
-SMTP_PASS = os.environ.get("SMTP_PASS", "")
+SMTP_USER = os.environ.get("SMTP_USER", "").strip()
+SMTP_PASS = os.environ.get("SMTP_PASS", "").replace(" ", "").strip()
 
 
 class RegistroAtraqueV3(BaseModel):
@@ -97,19 +98,32 @@ def guardar_simulacion_supabase(registros: List[RegistroAtraqueV3]):
         return json.loads(resp.read().decode("utf-8"))
 
 
+@app.get("/api/salud_smtp")
+def salud_smtp():
+    """Verifica si las variables SMTP están cargadas en Vercel o servidor local."""
+    return {
+        "smtp_configurado": bool(SMTP_USER and SMTP_PASS),
+        "smtp_host": SMTP_HOST,
+        "smtp_port": SMTP_PORT,
+        "smtp_user_definido": bool(SMTP_USER)
+    }
+
+
 @app.post("/api/enviar_csv")
 def enviar_csv_correo(solicitud: SolicitudEnvioCsv):
     """Envía el archivo Excel en formato CSV adjunto al correo indicado por el usuario."""
     if not SMTP_USER or not SMTP_PASS:
         return {
             "status": "csv_descargado_sin_smtp",
-            "detalle": "Configura SMTP_USER y SMTP_PASS en api/index.py para envío automático."
+            "detalle": "Configura SMTP_USER y SMTP_PASS en las variables de entorno de Vercel o en api/index.py."
         }
 
+    safe_name = re.sub(r"[^a-zA-Z0-9_-]", "_", (solicitud.nombre_simulacion or "simulacion_atraque").strip()) or "simulacion_atraque"
+
     msg = EmailMessage()
-    msg["Subject"] = f"Registro de Simulación de Atraque — {solicitud.nombre_simulacion}"
+    msg["Subject"] = f"Registro de Simulación de Atraque - {solicitud.nombre_simulacion}"
     msg["From"] = SMTP_USER
-    msg["To"] = solicitud.correo_destino
+    msg["To"] = solicitud.correo_destino.strip()
     msg.set_content(
         f"Adjunto se envía el archivo Excel (CSV) correspondiente a la simulación '{solicitud.nombre_simulacion}' generada en Atraque Naves TGN."
     )
@@ -117,7 +131,7 @@ def enviar_csv_correo(solicitud: SolicitudEnvioCsv):
         solicitud.csv_contenido.encode("utf-8"),
         maintype="text",
         subtype="csv",
-        filename=f"{solicitud.nombre_simulacion}.csv"
+        filename=f"{safe_name}.csv"
     )
 
     try:
