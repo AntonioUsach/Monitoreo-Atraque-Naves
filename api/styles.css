@@ -1,0 +1,415 @@
+/* NubeDoc — Estilos de producción precompilados (sin CDN de Tailwind) */
+
+/* 1. Preflight / Reset base */
+*,
+::before,
+::after {
+  box-sizing: border-box;
+  border-width: 0;
+  border-style: solid;
+  border-color: #E6E2EC;
+}
+
+html {
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+body {
+  margin: 0;
+  line-height: inherit;
+  background-color: #FBF9F6;
+  color: #1F242D;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-size: inherit;
+  font-weight: inherit;
+  margin: 0;
+}
+
+p, figure, blockquote, ul, ol {
+  margin: 0;
+  padding: 0;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+  font-size: 100%;
+  font-weight: inherit;
+  line-height: inherit;
+  color: inherit;
+  margin: 0;
+  padding: 0;
+}
+
+button, select {
+  text-transform: none;
+}
+
+button, [type='button'], [type='submit'] {
+  -webkit-appearance: button;
+  background-color: transparent;
+  background-image: none;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+img, svg {
+  display: block;
+  vertical-align: middle;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* 2. Tipografía */
+.font-sans { font-family: 'Inter', system-ui, sans-serif; }
+.font-mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+.antialiased { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+
+.text-\[11px\] { font-size: 11px; line-height: 1rem; }
+.text-xs { font-size: 0.75rem; line-height: 1rem; }
+.text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+.text-base { font-size: 1rem; line-height: 1.5rem; }
+.text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+.text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+.text-2xl { font-size: 1.5rem; line-height: 2rem; }
+.text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
+
+.font-medium { font-weight: 500; }
+.font-semibold { font-weight: 600; }
+.font-bold { font-weight: 700; }
+
+.leading-tight { line-height: 1.25; }
+.leading-relaxed { line-height: 1.625; }
+.tracking-tight { letter-spacing: -0.025em; }
+.tracking-wide { letter-spacing: 0.025em; }
+.uppercase { text-transform: uppercase; }
+.text-center { text-align: center; }
+.text-left { text-align: left; }
+.whitespace-nowrap { white-space: nowrap; }
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 3. Layout y posicionamiento */
+.hidden { display: none; }
+.block { display: block; }
+.inline-block { display: inline-block; }
+.flex { display: flex; }
+.inline-flex { display: inline-flex; }
+.grid { display: grid; }
+
+.flex-col { flex-direction: column; }
+.flex-wrap { flex-wrap: wrap; }
+.flex-1 { flex: 1 1 0%; }
+.shrink-0 { flex-shrink: 0; }
+.items-start { align-items: flex-start; }
+.items-center { align-items: center; }
+.justify-end { justify-content: flex-end; }
+.justify-center { justify-content: center; }
+.justify-between { justify-content: space-between; }
+
+.grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+
+.gap-1 { gap: 0.25rem; }
+.gap-1\.5 { gap: 0.375rem; }
+.gap-2 { gap: 0.5rem; }
+.gap-3 { gap: 0.75rem; }
+.gap-3\.5 { gap: 0.875rem; }
+.gap-4 { gap: 1rem; }
+.gap-6 { gap: 1.5rem; }
+
+.space-y-3 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.75rem; }
+.space-y-4 > :not([hidden]) ~ :not([hidden]) { margin-top: 1rem; }
+
+.overflow-hidden { overflow: hidden; }
+.overflow-auto { overflow: auto; }
+.overflow-x-auto { overflow-x: auto; }
+
+.sticky { position: sticky; }
+.fixed { position: fixed; }
+.top-0 { top: 0; }
+.top-20 { top: 5rem; }
+.bottom-5 { bottom: 1.25rem; }
+.right-5 { right: 1.25rem; }
+.z-20 { z-index: 20; }
+.z-50 { z-index: 50; }
+.origin-top-left { transform-origin: top left; }
+
+/* 4. Dimensiones */
+.min-h-screen { min-height: 100vh; }
+.w-full { width: 100%; }
+.w-auto { width: auto; }
+.w-7 { width: 1.75rem; }
+.w-10 { width: 2.5rem; }
+.w-11 { width: 2.75rem; }
+.h-7 { height: 1.75rem; }
+.h-10 { height: 2.5rem; }
+.h-11 { height: 2.75rem; }
+.h-16 { height: 4rem; }
+
+.min-w-0 { min-width: 0; }
+.min-w-\[200px\] { min-width: 200px; }
+.max-w-md { max-width: 28rem; }
+.max-w-xl { max-width: 36rem; }
+.max-w-2xl { max-width: 42rem; }
+.max-w-3xl { max-width: 48rem; }
+.max-w-4xl { max-width: 56rem; }
+.max-w-7xl { max-width: 80rem; }
+.max-h-\[82vh\] { max-height: 82vh; }
+
+/* 5. Espaciado */
+.p-1 { padding: 0.25rem; }
+.p-3 { padding: 0.75rem; }
+.p-4 { padding: 1rem; }
+.p-5 { padding: 1.25rem; }
+.p-6 { padding: 1.5rem; }
+.p-8 { padding: 2rem; }
+
+.px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+.px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
+.px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+.px-3\.5 { padding-left: 0.875rem; padding-right: 0.875rem; }
+.px-4 { padding-left: 1rem; padding-right: 1rem; }
+.px-5 { padding-left: 1.25rem; padding-right: 1.25rem; }
+.px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
+.px-8 { padding-left: 2rem; padding-right: 2rem; }
+
+.py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
+.py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+.py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+.py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+.py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+.py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+.py-3\.5 { padding-top: 0.875rem; padding-bottom: 0.875rem; }
+.py-6 { padding-top: 1.5rem; padding-bottom: 1.5rem; }
+.py-8 { padding-top: 2rem; padding-bottom: 2rem; }
+.py-14 { padding-top: 3.5rem; padding-bottom: 3.5rem; }
+
+.pt-3 { padding-top: 0.75rem; }
+.pb-2 { padding-bottom: 0.5rem; }
+
+.mx-auto { margin-left: auto; margin-right: auto; }
+.mb-1 { margin-bottom: 0.25rem; }
+.mb-1\.5 { margin-bottom: 0.375rem; }
+.mb-2 { margin-bottom: 0.5rem; }
+.mb-3 { margin-bottom: 0.75rem; }
+.mb-4 { margin-bottom: 1rem; }
+.mb-5 { margin-bottom: 1.25rem; }
+.mb-6 { margin-bottom: 1.5rem; }
+.mb-7 { margin-bottom: 1.75rem; }
+.mb-8 { margin-bottom: 2rem; }
+.mt-0\.5 { margin-top: 0.125rem; }
+.mt-1 { margin-top: 0.25rem; }
+.mt-2 { margin-top: 0.5rem; }
+.mt-4 { margin-top: 1rem; }
+
+/* 6. Colores */
+.bg-cream { background-color: #FBF9F6; }
+.bg-cream\/60 { background-color: rgba(251, 249, 246, 0.6); }
+.bg-header { background-color: #F3EFFA; }
+.bg-header\/60 { background-color: rgba(243, 239, 250, 0.6); }
+.bg-white { background-color: #FFFFFF; }
+.bg-white\/85 { background-color: rgba(255, 255, 255, 0.85); }
+.bg-white\/90 { background-color: rgba(255, 255, 255, 0.9); }
+.bg-ink { background-color: #1F242D; }
+
+.bg-skyPastel-bg { background-color: #BFD8EB; }
+.bg-skyPastel-bg\/70 { background-color: rgba(191, 216, 235, 0.7); }
+.bg-skyPastel-bg\/45 { background-color: rgba(191, 216, 235, 0.45); }
+.bg-skyPastel-bg\/40 { background-color: rgba(191, 216, 235, 0.4); }
+.bg-mintPastel-bg { background-color: #CBE7DC; }
+.bg-lavenderPastel-bg { background-color: #E6DCF5; }
+
+.text-ink { color: #1F242D; }
+.text-inkMuted { color: #5A6270; }
+.text-inkMuted\/90 { color: rgba(90, 98, 112, 0.9); }
+.text-white { color: #FFFFFF; }
+.text-\[\#1E3A5F\] { color: #1E3A5F; }
+.text-skyPastel-text { color: #1E3A5F; }
+.text-mintPastel-text { color: #1B4332; }
+.text-lavenderPastel-text { color: #3F2B63; }
+
+/* 7. Bordes, radios y sombras */
+.border { border-width: 1px; }
+.border-b { border-bottom-width: 1px; }
+.border-t { border-top-width: 1px; }
+.border-borderSoft { border-color: #E6E2EC; }
+.border-headerBorder { border-color: #E2DAF0; }
+.border-white\/70 { border-color: rgba(255, 255, 255, 0.7); }
+.border-skyPastel-bg { border-color: #BFD8EB; }
+
+.rounded-md { border-radius: 0.375rem; }
+.rounded-lg { border-radius: 0.5rem; }
+.rounded-xl { border-radius: 0.75rem; }
+.rounded-2xl { border-radius: 1rem; }
+.rounded-3xl { border-radius: 1.5rem; }
+.rounded-full { border-radius: 9999px; }
+
+.shadow-sm { box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); }
+.shadow-lg { box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1); }
+.shadow-xl { box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1); }
+
+.backdrop-blur-md {
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+.cursor-not-allowed { cursor: not-allowed; }
+
+.transition {
+  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 150ms;
+}
+.transition-opacity {
+  transition-property: opacity;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 150ms;
+}
+.transition-transform {
+  transition-property: transform;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 150ms;
+}
+.duration-150 { transition-duration: 150ms; }
+
+/* 8. Estados interactivos */
+.hover\:bg-cream:hover { background-color: #FBF9F6; }
+.hover\:text-ink:hover { color: #1F242D; }
+.hover\:shadow:hover { box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1); }
+.hover\:shadow-sm:hover { box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); }
+.hover\:shadow-md:hover { box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1); }
+.hover\:border-skyPastel-bg:hover { border-color: #BFD8EB; }
+.hover\:brightness-95:hover { filter: brightness(0.95); }
+.hover\:underline:hover { text-decoration-line: underline; }
+
+.focus\:outline-none:focus {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+}
+.focus\:ring-2:focus {
+  box-shadow: 0 0 0 2px #BFD8EB;
+}
+.focus\:ring-skyPastel-bg:focus {
+  box-shadow: 0 0 0 2px #BFD8EB;
+}
+.active\:scale-\[0\.99\]:active {
+  transform: scale(0.99);
+}
+
+/* 9. Breakpoints responsivos */
+@media (min-width: 640px) {
+  .sm\:inline { display: inline; }
+  .sm\:inline-flex { display: inline-flex; }
+  .sm\:flex-row { flex-direction: row; }
+  .sm\:items-center { align-items: center; }
+  .sm\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sm\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .sm\:p-5 { padding: 1.25rem; }
+  .sm\:p-8 { padding: 2rem; }
+  .sm\:p-12 { padding: 3rem; }
+  .sm\:px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
+  .sm\:h-8 { height: 2rem; }
+  .sm\:h-12 { height: 3rem; }
+  .sm\:h-20 { height: 5rem; }
+  .sm\:text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+  .sm\:text-base { font-size: 1rem; line-height: 1.5rem; }
+  .sm\:text-2xl { font-size: 1.5rem; line-height: 2rem; }
+  .sm\:text-4xl { font-size: 2.25rem; line-height: 2.5rem; }
+}
+
+@media (min-width: 768px) {
+  .md\:block { display: block; }
+}
+
+@media (min-width: 1024px) {
+  .lg\:block { display: block; }
+  .lg\:flex-row { flex-direction: row; }
+  .lg\:w-\[420px\] { width: 420px; }
+}
+
+/* 10. Estilos propios de NubeDoc */
+.tgn-logo-frame {
+  background-color: #FFFFFF;
+  border: 1px solid #E6E2EC;
+  border-radius: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem 0.875rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.tgn-logo-img {
+  display: block;
+  object-fit: contain;
+  object-position: center;
+  max-width: 100%;
+}
+
+/* Modo Nocturno suave */
+body.dark-mode {
+  background-color: #151921;
+  color: #E8ECF2;
+}
+body.dark-mode .bg-white {
+  background-color: #1E2430 !important;
+}
+body.dark-mode .bg-cream {
+  background-color: #151921 !important;
+}
+body.dark-mode .bg-header {
+  background-color: #1A1F2B !important;
+}
+body.dark-mode .border-borderSoft,
+body.dark-mode .border-headerBorder {
+  border-color: #2E3646 !important;
+}
+body.dark-mode .text-ink {
+  color: #E8ECF2 !important;
+}
+body.dark-mode .text-inkMuted {
+  color: #9AA4B5 !important;
+}
+body.dark-mode input,
+body.dark-mode select,
+body.dark-mode textarea {
+  background-color: #141820 !important;
+  color: #E8ECF2 !important;
+  border-color: #343E52 !important;
+}
+body.dark-mode .tgn-logo-frame {
+  background-color: #FFFFFF !important;
+  border-color: #343E52 !important;
+}
+body.dark-mode #welcome-card {
+  background-color: rgba(24, 29, 40, 0.88) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+/* Imagen de fondo de biblioteca industrial */
+#welcome-screen {
+  background-image:
+    linear-gradient(135deg, rgba(243, 239, 250, 0.72), rgba(191, 216, 235, 0.62)),
+    url('https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=1800&q=80');
+  background-size: cover;
+  background-position: center;
+}
+body.dark-mode #welcome-screen {
+  background-image:
+    linear-gradient(135deg, rgba(16, 20, 28, 0.82), rgba(26, 33, 48, 0.78)),
+    url('https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=1800&q=80');
+}
