@@ -40,12 +40,12 @@ Repositorio de Documentación en la Nube
 </p>
 
 <p class="text-sm sm:text-base text-inkMuted leading-relaxed max-w-xl mx-auto mb-7">
-Bienvenido a la plataforma centralizada de consulta documental. Aquí encontrarás manuales técnicos, planos, procedimientos, formularios, pautas operativas, estándares de seguridad y hojas de datos de seguridad organizados por área para una lectura rápida y confiable.
+Bienvenido a la Biblioteca Técnica de TGN. Aquí encontrarás manuales técnicos, planos, hojas de especificaciones, informes e información de mantenimiento organizados por sector para una consulta rápida y confiable.
 </p>
 
 <div class="flex flex-wrap items-center justify-center gap-3 mb-8">
 <span id="welcome-doc-count" class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-mintPastel-bg text-mintPastel-text text-xs font-semibold">
-12 documentos disponibles
+5 documentos disponibles
 </span>
 </div>
 
@@ -107,7 +107,7 @@ Identifícate con tu nombre y correo corporativo para ingresar y consultar la do
 <input id="user-area" type="text" placeholder="Ej. Mantención / Operaciones" class="w-full px-3.5 py-2.5 rounded-xl border border-borderSoft bg-cream text-sm text-ink focus:outline-none focus:ring-2 focus:ring-skyPastel-bg" />
 </div>
 <button type="submit" class="w-full py-3 rounded-xl bg-skyPastel-bg text-skyPastel-text text-sm font-semibold hover:brightness-95 transition">
-Ingresar a las Áreas Documentales →
+Ingresar a la Biblioteca Técnica →
 </button>
 </form>
 </div>
@@ -412,25 +412,9 @@ const HUB_SECTIONS = [
 id: 'biblioteca-tecnica',
 title: 'Biblioteca técnica',
 description: 'Planos, manuales, catálogos técnicos y documentación de equipos.',
-note: 'En Biblioteca técnica encontrarás la documentación como planos, manuales, hojas de especificaciones e información de mantenimiento.',
+note: 'En Biblioteca técnica encontrarás documentación como planos, manuales, hojas de especificaciones e información de mantenimiento.',
 colorClass: 'bg-skyPastel-bg text-skyPastel-text',
 subitems: ['Terminal Descarga', 'Terminal Embarque', 'Bodega IM', 'Infraestructura'],
-},
-{
-id: 'documentacion-sig',
-title: 'Documentación SIG',
-description: 'Sistema Integrado de Gestión: procedimientos, formularios y pautas.',
-note: '',
-colorClass: 'bg-lavenderPastel-bg text-lavenderPastel-text',
-subitems: ['Procedimientos', 'Formularios', 'Pautas Embarque', 'Pautas Descarga'],
-},
-{
-id: 'seguridad-medio-ambiente',
-title: 'Seguridad y Medio Ambiente',
-description: 'Estándares de riesgos críticos, protocolos y hojas de datos de seguridad.',
-note: '',
-colorClass: 'bg-mintPastel-bg text-mintPastel-text',
-subitems: ['Estándares de Riesgos Criticos', 'Seguridad', 'Hojas de Datos de Seguridad', 'Protocolos'],
 },
 ];
 
@@ -443,13 +427,6 @@ const DOCUMENTS = [
 { id: 3, code: 'TEC-TE-001', title: 'Manual Shiploader SL-01', category: 'Terminal Embarque', format: 'PDF', size: '8.5 MB', updated: '28 Oct 2026', sector: 'Shiploader', docType: 'Manual', part: 'Pluma / Telescopio', summary: 'Guía de operación y mantenimiento del sistema de levante y extensión telescópica del Shiploader.', badgeColor: 'bg-skyPastel-bg text-skyPastel-text', driveUrl: '' },
 { id: 4, code: 'TEC-BM-001', title: 'Plano Estructural Bodega IM', category: 'Bodega IM', format: 'PDF', size: '5.1 MB', updated: '19 Oct 2026', sector: 'Bodega IM', docType: 'Plano', part: 'Techumbre', summary: 'Planos de planta y elevación estructural de la Bodega IM.', badgeColor: 'bg-skyPastel-bg text-skyPastel-text', driveUrl: '' },
 { id: 5, code: 'TEC-IN-001', title: 'Informe Inspección Muelle Norte', category: 'Infraestructura', format: 'PDF', size: '3.4 MB', updated: '02 Oct 2026', sector: 'Muelle', docType: 'Informe', part: 'Pilotes', summary: 'Resultados de inspección estructural y recomendaciones de mantenimiento preventivo en muelle.', badgeColor: 'bg-skyPastel-bg text-skyPastel-text', driveUrl: '' },
-{ id: 6, code: 'SIG-PR-001', title: 'Procedimiento de Bloqueo y Etiquetado', category: 'Procedimientos', format: 'PDF', size: '1.9 MB', updated: '15 Nov 2026', sector: 'Planta General', docType: 'Procedimiento', part: 'Energía Cero', summary: 'Pasos obligatorios para el aislamiento y bloqueo de energías peligrosas en equipos TGN.', badgeColor: 'bg-lavenderPastel-bg text-lavenderPastel-text', driveUrl: '' },
-{ id: 7, code: 'SIG-FM-001', title: 'Formulario Check-List Pre-Uso Cinta', category: 'Formularios', format: 'XLSX', size: '0.6 MB', updated: '10 Nov 2026', sector: 'Cinta CT-01', docType: 'Formulario', part: 'Rodillos y Banda', summary: 'Lista de verificación diaria previa a la puesta en marcha de cintas transportadoras.', badgeColor: 'bg-lavenderPastel-bg text-lavenderPastel-text', driveUrl: '' },
-{ id: 8, code: 'SIG-PE-001', title: 'Pauta de Embarque Granel Sólido', category: 'Pautas Embarque', format: 'PDF', size: '2.1 MB', updated: '01 Nov 2026', sector: 'Shiploader', docType: 'Pauta', part: 'Operación', summary: 'Secuencia operativa y coordinaciones con buque durante el proceso de embarque.', badgeColor: 'bg-lavenderPastel-bg text-lavenderPastel-text', driveUrl: '' },
-{ id: 9, code: 'SIG-PD-001', title: 'Pauta de Descarga Camiones', category: 'Pautas Descarga', format: 'PDF', size: '1.8 MB', updated: '25 Oct 2026', sector: 'Terminal Descarga', docType: 'Pauta', part: 'Tolva', summary: 'Lineamientos de recepción, pesaje y descarga segura en tolva receptora.', badgeColor: 'bg-lavenderPastel-bg text-lavenderPastel-text', driveUrl: '' },
-{ id: 10, code: 'SMA-RC-001', title: 'Estándar de Riesgos Críticos: Altura', category: 'Estándares de Riesgos Criticos', format: 'PDF', size: '2.7 MB', updated: '14 Nov 2026', sector: 'Planta General', docType: 'Estándar', part: 'Trabajo en Altura', summary: 'Controles críticos obligatorios para actividades sobre 1.8 metros de altura.', badgeColor: 'bg-mintPastel-bg text-mintPastel-text', driveUrl: '' },
-{ id: 11, code: 'SMA-HDS-001', title: 'HDS Lubricante Industrial ISO 220', category: 'Hojas de Datos de Seguridad', format: 'PDF', size: '1.1 MB', updated: '08 Oct 2026', sector: 'Bodega IM', docType: 'HDS', part: 'Almacenamiento', summary: 'Hoja de datos de seguridad, manejo, EPP y respuesta ante derrames.', badgeColor: 'bg-mintPastel-bg text-mintPastel-text', driveUrl: '' },
-{ id: 12, code: 'SMA-PT-001', title: 'Protocolo de Emergencia Ambiental', category: 'Protocolos', format: 'PDF', size: '2.3 MB', updated: '30 Sep 2026', sector: 'Muelle', docType: 'Protocolo', part: 'Control de Derrames', summary: 'Acciones inmediatas de contención y notificación ante incidentes ambientales.', badgeColor: 'bg-mintPastel-bg text-mintPastel-text', driveUrl: '' },
 ];
 
 // Estado de la app
@@ -566,39 +543,9 @@ showToast(`Bienvenido, ${user.name}`);
 openHub();
 });
 
-// HUB de áreas y subsecciones
+// HUB de subsecciones de Biblioteca técnica
 function openHub() {
-activeHubSection = null;
-elHubTitle.textContent = 'Selecciona un área documental';
-elHubSubtitle.textContent = 'Elige una categoría principal para acceder a sus secciones y documentos.';
-elHubNote.classList.add('hidden');
-elHubSubGrid.classList.add('hidden');
-elHubMainGrid.classList.remove('hidden');
-
-elHubMainGrid.innerHTML = HUB_SECTIONS.map(
-(sec) => `
-<button type="button" data-area-id="${sec.id}" class="w-full text-left bg-white border border-borderSoft rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-4 hover:shadow-md hover:border-skyPastel-bg transition">
-<div class="flex items-center gap-4 min-w-0">
-<div class="w-11 h-11 rounded-xl ${sec.colorClass} flex items-center justify-center font-bold text-sm shrink-0">
-📁
-</div>
-<div class="min-w-0">
-<h3 class="text-base font-semibold text-ink">${sec.title}</h3>
-<p class="text-xs sm:text-sm text-inkMuted truncate">${sec.description}</p>
-</div>
-</div>
-<span class="text-inkMuted font-semibold shrink-0">→</span>
-</button>
-`
-).join('');
-
-elHubMainGrid.querySelectorAll('button[data-area-id]').forEach((btn) => {
-btn.addEventListener('click', () => {
-const sec = HUB_SECTIONS.find((s) => s.id === btn.dataset.areaId);
-if (sec) renderHubSubitems(sec);
-});
-});
-
+renderHubSubitems(HUB_SECTIONS[0]);
 showOnly(elHub);
 }
 
@@ -639,10 +586,7 @@ btn.addEventListener('click', () => openDocumentsView(btn.dataset.sub));
 });
 }
 
-document.getElementById('hub-back-btn').addEventListener('click', () => {
-if (activeHubSection) openHub();
-else showOnly(elWelcome);
-});
+document.getElementById('hub-back-btn').addEventListener('click', () => showOnly(elWelcome));
 document.getElementById('hub-home-logo').addEventListener('click', () => showOnly(elWelcome));
 document.getElementById('app-home-logo').addEventListener('click', () => showOnly(elWelcome));
 document.getElementById('app-back-btn').addEventListener('click', () => {
@@ -897,14 +841,6 @@ const CODE_PREFIX_MAP = {
 'Terminal Embarque': 'TEC-TE',
 'Bodega IM': 'TEC-BM',
 'Infraestructura': 'TEC-IN',
-'Procedimientos': 'SIG-PR',
-'Formularios': 'SIG-FM',
-'Pautas Embarque': 'SIG-PE',
-'Pautas Descarga': 'SIG-PD',
-'Estándares de Riesgos Criticos': 'SMA-ERC',
-'Seguridad': 'SMA-SEG',
-'Hojas de Datos de Seguridad': 'SMA-HDS',
-'Protocolos': 'SMA-PT',
 };
 
 const elTechFieldsGroup = document.getElementById('tech-fields-group');
