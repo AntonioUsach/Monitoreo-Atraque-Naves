@@ -1,2572 +1,1060 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Atraque Naves TGN — Monitoreo de Atraque Portuario</title>
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <style>
-    body {
-      font-family: 'Inter', sans-serif;
-      background-color: #0b1120;
-      color: #f1f5f9;
-    }
-    .mono {
-      font-family: 'JetBrains Mono', monospace;
-    }
-    @keyframes pulse-danger {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
-      50% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
-    }
-    .danger-glow {
-      animation: pulse-danger 1.4s infinite;
-    }
-    input[type="range"]:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #0f172a;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #334155;
-      border-radius: 3px;
-    }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NubeDoc — Visor de Documentación en la Nube</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="styles.css" />
 </head>
-<body class="min-h-screen flex flex-col bg-slate-950 text-slate-100 selection:bg-cyan-500 selection:text-slate-950">
-
-  <!-- ===================== PANTALLA DE BIENVENIDA ===================== -->
-  <section id="welcomeScreen" class="min-h-screen flex items-center justify-center p-6 bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950">
-    <div class="max-w-lg w-full bg-slate-900/90 border border-slate-800 rounded-3xl p-8 sm:p-10 text-center shadow-2xl space-y-6">
-      <div class="w-16 h-16 mx-auto rounded-2xl bg-cyan-500/15 border border-cyan-500/40 flex items-center justify-center text-3xl shadow-inner">
-        ⚓
-      </div>
-      <div class="space-y-2">
-        <span class="inline-block text-xs px-3 py-1 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 font-semibold tracking-wide">
-          Atraque Naves TGN · Mejillones
-        </span>
-        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-          Monitoreo de Atraque Portuario
-        </h1>
-        <p class="text-sm sm:text-base text-slate-300 pt-1">
-          Bienvenido, haz clic en iniciar para comenzar
-        </p>
-      </div>
-      <div class="pt-2">
-        <button id="btnEnterApp" type="button" class="w-full sm:w-auto px-10 py-3.5 rounded-2xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-sm sm:text-base transition shadow-lg shadow-cyan-500/20">
-          Iniciar
-        </button>
-      </div>
-      <p class="text-[11px] text-slate-500">
-        Control de velocidad, ángulo, distancia, energía cinética distribuida y registro en Supabase (1 Hz)
-      </p>
-    </div>
-  </section>
-
-  <!-- ===================== APLICACIÓN PRINCIPAL ===================== -->
-  <div id="appShell" class="hidden min-h-screen flex flex-col">
-
-    <!-- Encabezado Principal con Pestañas y Botón Salir -->
-    <header class="border-b border-slate-800 bg-slate-900/95 backdrop-blur sticky top-0 z-30">
-      <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <div class="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/40 flex items-center justify-center text-cyan-400 font-bold text-base">
-            ⚓
-          </div>
-          <div>
-            <h1 class="text-sm sm:text-base font-bold tracking-tight text-white leading-tight">Atraque Naves TGN</h1>
-            <p class="text-[11px] text-slate-400">Monitoreo de Atraque · 8 Defensas (D1–D8)</p>
-          </div>
-        </div>
-
-        <!-- Navegación por Pestañas -->
-        <nav class="flex flex-wrap items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800" aria-label="Navegación principal">
-          <button id="tabBtnSim" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-cyan-500 text-slate-950 shadow">
-            Simulador
-          </button>
-          <button id="tabBtnData" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:text-white hover:bg-slate-800/70">
-            Datos Registrados <span id="tabDataCount" class="ml-1 mono text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-cyan-300">0</span>
-          </button>
-          <button id="tabBtnLogs" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:text-white hover:bg-slate-800/70">
-            Logs de Fallas <span id="tabLogCount" class="ml-1 mono text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-amber-300">0</span>
-          </button>
-          <button id="tabBtnCatalog" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:text-white hover:bg-slate-800/70">
-            Lista de Fallas
-          </button>
-        </nav>
-
-        <!-- Estado Global, Usuario Activo, Toggle Supabase ON/OFF, Sonido y Botón Salir -->
-        <div class="flex flex-wrap items-center gap-2">
-          <div id="loggedInUserBadge" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800/90 border border-slate-700 text-cyan-200 text-xs font-bold">
-            <span>👤</span>
-            <span id="loggedInUserText">Sin sesión</span>
-          </div>
-          <button id="btnToggleSupabase" type="button" title="Activar o desactivar conexión con Supabase" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-xs font-bold transition">
-            <span id="supaToggleDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
-            <span id="supaToggleLabel">Supabase: ON</span>
-            <span id="supaPendingBadge" class="hidden mono text-[10px] px-1.5 py-0.5 rounded bg-amber-500/25 text-amber-200 border border-amber-400/40">0 pend.</span>
-          </button>
-          <div id="globalAlertBadge" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-semibold">
-            <span id="globalAlertDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
-            <span id="globalAlertText">APROXIMACIÓN SEGURA</span>
-          </div>
-          <button id="btnToggleAudio" type="button" title="Activar o silenciar alarma sonora" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-medium transition">
-            <span id="audioIcon">🔔</span>
-          </button>
-          <button id="btnExitApp" type="button" class="px-3 py-1.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 text-red-300 text-xs font-bold transition">
-            Salir
-          </button>
-        </div>
-      </div>
-    </header>
-
-    <!-- Banner de Alerta Crítica (Se mantiene igual que la versión anterior) -->
-    <div id="alertBanner" class="hidden bg-red-600/95 text-white px-4 py-3 border-b border-red-400 shadow-lg">
-      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5 text-xs sm:text-sm font-semibold">
-          <span class="text-lg">⚠️</span>
-          <span id="alertBannerMsg">¡ALERTA DE MANIOBRA! Se ha detectado exceso en los límites seguros de atraque.</span>
-        </div>
-        <span id="alertReasonBadge" class="px-2.5 py-1 rounded-lg bg-red-900/70 border border-red-300/40 text-xs mono font-bold">
-          EXCESO DETECTADO
-        </span>
-      </div>
-    </div>
-
-    <!-- Contenido Dinámico por Pestaña -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-5 space-y-5">
-
-      <!-- ===================== PESTAÑA 1: SIMULADOR ===================== -->
-      <section id="viewSim" class="space-y-5">
-
-        <!-- Barra de Control de Simulación y Resumen de Pre-Registro -->
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-lg flex flex-wrap items-center justify-between gap-4">
-          <div class="flex flex-wrap items-center gap-3">
-            <div id="simStateBadge" class="px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs font-bold flex items-center gap-2">
-              <span id="simStateDot" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
-              <span id="simStateText">LISTO PARA INICIAR</span>
-            </div>
-            <div class="text-xs text-slate-300 flex flex-wrap items-center gap-2">
-              <span id="activeSessionSummary" class="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 text-slate-300">
-                Operador: <strong class="text-white">Sin registrar</strong> · Buque: <strong class="text-cyan-300">—</strong>
-              </span>
-              <span id="sampleCounterBadge" class="hidden">0 muestras (1 Hz)</span>
-            </div>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-2">
-            <button id="btnStartSim" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition shadow flex items-center gap-1.5">
-              <span>▶</span>
-              <span>Iniciar Simulación</span>
-            </button>
-            <button id="btnPlayPause" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 transition flex items-center gap-1.5">
-              <span id="playPauseIcon">⏸</span>
-              <span id="playPauseText">Pausar</span>
-            </button>
-            <button id="btnFinishSim" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-500 hover:bg-indigo-400 text-white transition shadow flex items-center gap-1.5">
-              <span>⏹</span>
-              <span>Finalizar Simulación</span>
-            </button>
-            <button id="btnReset" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
-              ↺ Reiniciar
-            </button>
-          </div>
-        </div>
-
-        <!-- 4 Tarjetas KPI: Velocidad, Distancia, Ángulo y Energía Cinética Distribuida -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-
-          <!-- 1. Velocidad -->
-          <div id="kpiCardSpeed" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between transition">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-medium text-slate-400">Velocidad de Atraque</span>
-              <span id="speedStatusPill" class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold">Normal (&le; 10 cm/s)</span>
-            </div>
-            <div class="my-2 flex items-baseline gap-2">
-              <span id="valSpeedAvg" class="text-3xl font-bold mono text-white">6.0</span>
-              <span class="text-xs text-slate-400 mono">cm/s</span>
-            </div>
-            <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800/80 text-xs">
-              <div><span class="text-slate-400">Proa:</span> <span id="valSpeedBow" class="mono font-semibold text-cyan-300">6.2</span></div>
-              <div><span class="text-slate-400">Popa:</span> <span id="valSpeedStern" class="mono font-semibold text-cyan-300">5.8</span></div>
-            </div>
-          </div>
-
-          <!-- 2. Distancia -->
-          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-medium text-slate-400">Distancia al Muelle</span>
-              <span id="zonePill" class="text-[11px] px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 font-semibold">En Aproximación</span>
-            </div>
-            <div class="my-2 flex items-baseline gap-2">
-              <span id="valDistAvg" class="text-3xl font-bold mono text-white">45.0</span>
-              <span class="text-xs text-slate-400 mono">metros</span>
-            </div>
-            <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800/80 text-xs">
-              <div><span class="text-slate-400">Proa:</span> <span id="valDistBow" class="mono font-semibold text-slate-200">44.5 m</span></div>
-              <div><span class="text-slate-400">Popa:</span> <span id="valDistStern" class="mono font-semibold text-slate-200">45.5 m</span></div>
-            </div>
-          </div>
-
-          <!-- 3. Ángulo -->
-          <div id="kpiCardAngle" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between transition">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-medium text-slate-400">Ángulo de Atraque (θ)</span>
-              <span id="angleStatusPill" class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold">Seguro (&le; 5.0°)</span>
-            </div>
-            <div class="my-2 flex items-baseline gap-2">
-              <span id="valAngle" class="text-3xl font-bold mono text-white">+1.0°</span>
-              <span class="text-xs text-slate-400" id="valOrientationText">Inclinado a Proa</span>
-            </div>
-            <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800/80 text-xs">
-              <div><span class="text-slate-400">Proa:</span> <span id="valAngleBow" class="mono font-semibold text-cyan-300">+1.0°</span></div>
-              <div><span class="text-slate-400">Popa:</span> <span id="valAngleStern" class="mono font-semibold text-cyan-300">-1.0°</span></div>
-            </div>
-          </div>
-
-          <!-- 4. Energía Cinética Distribuida en Defensas -->
-          <div id="kpiCardEnergy" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between transition">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-medium text-slate-400">Energía Cinética Distribuida</span>
-              <span id="energyDefCountPill" class="text-[11px] px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 font-semibold">En 4 defensas</span>
-            </div>
-            <div class="my-2 flex items-baseline gap-2">
-              <span id="valEnergyDist" class="text-3xl font-bold mono text-white">18.4</span>
-              <span class="text-xs text-slate-400 mono">kN·m / def.</span>
-            </div>
-            <div class="pt-2 border-t border-slate-800/80 text-xs flex items-center justify-between">
-              <span class="text-slate-400">Energía Total:</span>
-              <span id="valEnergyTotal" class="mono font-semibold text-cyan-300">73.6 kN·m</span>
-            </div>
-          </div>
-
-        </div>
-
-        <!-- Área Principal: Vista en Planta (8 cols) + Controles de Simulación (4 cols) -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-
-          <!-- Vista en Planta del Buque y 8 Defensas -->
-          <div class="lg:col-span-8 bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col gap-2.5 shadow-lg">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 class="text-sm font-bold text-white flex items-center gap-2">
-                  <span>Vista en Planta del Buque y Frente de Atraque</span>
-                  <span class="text-[11px] px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 mono font-semibold">Muelle 139 m · 8 Defensas (D1–D8)</span>
-                </h2>
-                <p class="text-xs text-slate-400">Líneas láser de aproximación en proa y popa con reparto de energía sobre defensas</p>
-              </div>
-              <div class="flex items-center gap-3 text-[11px]">
-                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span>Normal</span>
-                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>Precaución</span>
-                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-red-500 inline-block"></span>Exceso Vel. / Ángulo</span>
-              </div>
-            </div>
-
-            <div class="relative w-full flex-1 min-h-[340px] sm:min-h-[420px] rounded-xl overflow-hidden border border-slate-800 bg-slate-950">
-              <canvas id="berthCanvas" class="w-full h-full block"></canvas>
-            </div>
-          </div>
-
-          <!-- Controles de Velocidad, Ángulo y Distancia (bloqueable al simular) -->
-          <div class="lg:col-span-4 bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between space-y-4 shadow-lg">
-            <div class="space-y-4">
-              <div>
-                <h2 class="text-sm font-bold text-white mb-1">Parámetros de Atraque</h2>
-                <p class="text-xs text-slate-400">Varía velocidad y ángulo durante la maniobra. La distancia inicial queda fija al iniciar.</p>
-              </div>
-
-              <!-- Control 1: Velocidad -->
-              <div class="bg-slate-950/70 border border-slate-800/90 rounded-xl p-3.5 space-y-2">
-                <div class="flex justify-between items-center text-xs">
-                  <label for="sliderSpeed" class="text-slate-200 font-semibold">1. Velocidad de Aproximación</label>
-                  <span id="lblSliderSpeed" class="mono text-sm font-bold text-cyan-300">6.0 cm/s</span>
-                </div>
-                <input id="sliderSpeed" type="range" min="0" max="20" step="0.5" value="6.0" class="w-full accent-cyan-400 cursor-pointer" />
-                <div class="flex justify-between text-[11px] text-slate-500">
-                  <span>0 cm/s</span>
-                  <span class="text-amber-400/90">Máx. seguro: 10 cm/s</span>
-                  <span class="text-red-400/90">20 cm/s</span>
-                </div>
-              </div>
-
-              <!-- Control 2: Ángulo -->
-              <div class="bg-slate-950/70 border border-slate-800/90 rounded-xl p-3.5 space-y-2">
-                <div class="flex justify-between items-center text-xs">
-                  <label for="sliderAngle" class="text-slate-200 font-semibold">2. Ángulo de Atraque (θ)</label>
-                  <span id="lblSliderAngle" class="mono text-sm font-bold text-cyan-300">+1.0°</span>
-                </div>
-                <input id="sliderAngle" type="range" min="-12" max="12" step="0.5" value="1.0" class="w-full accent-cyan-400 cursor-pointer" />
-                <div class="flex justify-between text-[11px] text-slate-500">
-                  <span>-12° (Popa)</span>
-                  <span class="text-emerald-400/90">0° Paralelo (±5°)</span>
-                  <span>+12° (Proa)</span>
-                </div>
-              </div>
-
-              <!-- Control 3: Distancia Inicial (30 m a 150 m — se fija al iniciar) -->
-              <div class="bg-slate-950/70 border border-slate-800/90 rounded-xl p-3.5 space-y-2">
-                <div class="flex justify-between items-center text-xs">
-                  <label for="sliderInitialDistance" class="text-slate-200 font-semibold">3. Distancia Inicial (30–150 m)</label>
-                  <span id="lblSliderInitialDistance" class="mono text-sm font-bold text-cyan-300">45 m</span>
-                </div>
-                <input id="sliderInitialDistance" type="range" min="30" max="150" step="5" value="45" class="w-full accent-cyan-400 cursor-pointer" />
-                <div class="flex justify-between items-center text-[11px] text-slate-500">
-                  <span>30 m</span>
-                  <span id="distanceLockBadge" class="text-emerald-400/90 font-medium">Editable antes de iniciar</span>
-                  <span>150 m</span>
-                </div>
-              </div>
-
-              <!-- Resumen de Estado de Alerta -->
-              <div id="sideAlertBox" class="rounded-xl p-3 border border-emerald-500/30 bg-emerald-500/10 text-xs space-y-1 transition">
-                <div id="sideAlertTitle" class="font-bold text-emerald-300 flex items-center gap-1.5">
-                  <span>✓</span>
-                  <span>Parámetros dentro de rango</span>
-                </div>
-                <p id="sideAlertDesc" class="text-slate-300 leading-relaxed">
-                  Velocidad (&le; 10.0 cm/s) y ángulo (&le; ±5.0°) seguros para las 8 defensas y la losa del muelle.
-                </p>
-              </div>
-            </div>
-
-            <div class="pt-2 border-t border-slate-800 text-xs flex items-center justify-between text-slate-400">
-              <span>Último muestreo (1 Hz):</span>
-              <span id="lastSampleTime" class="mono text-cyan-300">En espera de inicio</span>
-            </div>
-          </div>
-
-        </div>
-      </section>
-
-      <!-- ===================== PESTAÑA 2: DATOS REGISTRADOS (SOLO LECTURA) ===================== -->
-      <section id="viewData" class="hidden space-y-4">
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <div class="flex items-center gap-2">
-                <h2 class="text-base font-bold text-white">Datos Registrados — Tabla <code class="text-emerald-300 mono">registros_atraque</code></h2>
-                <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-semibold">Solo Lectura · Integridad Protegida</span>
-              </div>
-              <p class="text-xs text-slate-400 mt-0.5">
-                Los registros individuales no pueden modificarse para resguardar la integridad de la información antes y después de enviarse a Supabase.
-              </p>
-            </div>
-            <div class="flex items-center gap-2">
-              <span id="lastUsersBadge" class="text-xs px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-emerald-300 font-semibold">Últimos 3 usuarios: —</span>
-              <span id="totalStoredBadge" class="text-xs px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-cyan-300 mono font-semibold">0 filas</span>
-            </div>
-          </div>
-
-          <div class="overflow-x-auto border border-slate-800 rounded-xl">
-            <table class="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr class="bg-slate-950 border-b border-slate-800 text-slate-400">
-                  <th class="py-2.5 px-3">Simulación / Seg</th>
-                  <th class="py-2.5 px-3">Usuario</th>
-                  <th class="py-2.5 px-3">Buque (Eslora / Peso)</th>
-                  <th class="py-2.5 px-3 text-right">Vel. Proa/Popa (cm/s)</th>
-                  <th class="py-2.5 px-3 text-right">Áng. Proa/Popa (°)</th>
-                  <th class="py-2.5 px-3 text-right">Dist. Proa/Popa (m)</th>
-                  <th class="py-2.5 px-3 text-right">Energía Distribuida (kN·m)</th>
-                  <th class="py-2.5 px-3">Estado del Atraque</th>
-                </tr>
-              </thead>
-              <tbody id="supabaseTableBody" class="divide-y divide-slate-800/70 mono">
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- ===================== PESTAÑA 3: LOGS DE FALLAS ===================== -->
-      <section id="viewLogs" class="hidden space-y-4">
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 class="text-base font-bold text-white">Logs de Fallas del Sistema</h2>
-              <p class="text-xs text-slate-400">Registro automático de incidentes técnicos u operacionales detectados en tiempo real durante el uso de la aplicación.</p>
-            </div>
-            <span id="logsSummaryBadge" class="text-xs px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-amber-300 mono font-semibold">0 eventos registrados</span>
-          </div>
-
-          <div class="overflow-x-auto border border-slate-800 rounded-xl">
-            <table class="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr class="bg-slate-950 border-b border-slate-800 text-slate-400">
-                  <th class="py-2.5 px-3">Fecha y Hora</th>
-                  <th class="py-2.5 px-3">Código</th>
-                  <th class="py-2.5 px-3">Categoría</th>
-                  <th class="py-2.5 px-3">Falla Detectada</th>
-                  <th class="py-2.5 px-3">Detalle Técnico</th>
-                </tr>
-              </thead>
-              <tbody id="faultLogTableBody" class="divide-y divide-slate-800/70 mono">
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- ===================== PESTAÑA 4: LISTA DE FALLAS (CATÁLOGO) ===================== -->
-      <section id="viewCatalog" class="hidden space-y-4">
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg space-y-4">
-          <div>
-            <h2 class="text-base font-bold text-white">Lista de Fallas Monitoreadas (Catálogo de Referencia)</h2>
-            <p class="text-xs text-slate-400">Matriz de las 7 fallas técnicas y operacionales tipificadas para el monitoreo de la aplicación Atraque Naves TGN.</p>
-          </div>
-
-          <div class="overflow-x-auto border border-slate-800 rounded-xl">
-            <table class="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr class="bg-slate-950 border-b border-slate-800 text-slate-400">
-                  <th class="py-2.5 px-3">Código</th>
-                  <th class="py-2.5 px-3">Categoría</th>
-                  <th class="py-2.5 px-3">Falla Identificada</th>
-                  <th class="py-2.5 px-3">Causa Probable</th>
-                  <th class="py-2.5 px-3">Impacto Operacional</th>
-                </tr>
-              </thead>
-              <tbody id="faultCatalogBody" class="divide-y divide-slate-800/70">
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-    </main>
-  </div>
-
-  <!-- ===================== MODAL 0: INICIO DE SESIÓN (OPERADORES AUTORIZADOS) ===================== -->
-  <div id="modalLogin" class="fixed inset-0 z-50 hidden bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-cyan-500/40 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
-      <div class="flex items-start justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-500/40 flex items-center justify-center text-lg">
-            🔐
-          </div>
-          <div>
-            <h3 class="text-base font-bold text-white">Inicio de Sesión</h3>
-            <p class="text-xs text-slate-400">Identifícate con un usuario autorizado antes de ingresar al sistema.</p>
-          </div>
-        </div>
-        <button id="btnCloseLogin" type="button" class="text-slate-400 hover:text-white text-sm font-bold px-2 py-1">✕</button>
-      </div>
-
-      <div class="space-y-2.5 text-xs">
-        <div class="flex items-center justify-between">
-          <label for="inputLoginOperator" class="block font-semibold text-slate-200">Operador Autorizado *</label>
-          <span id="loginAuthBadge" class="text-[11px] font-semibold text-slate-400">Personal permitido (8 usuarios · exacto mayús/minús)</span>
-        </div>
-        <div class="space-y-2">
-          <input id="inputLoginOperator" type="text" list="authorizedOperatorsList" placeholder="Escribe tu nombre exacto (ej: Marco G)" autocomplete="off" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-white focus:outline-none focus:border-cyan-400" />
-          <select id="selectLoginOperator" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-white focus:outline-none focus:border-cyan-400">
-            <option value="">— O seleccionar de la lista autorizada —</option>
-            <option value="Marco G">Marco G</option>
-            <option value="Daniela C">Daniela C</option>
-            <option value="Danitza R">Danitza R</option>
-            <option value="Loreto R">Loreto R</option>
-            <option value="Mauricio B">Mauricio B</option>
-            <option value="Antonio M">Antonio M</option>
-            <option value="Leonardo G">Leonardo G</option>
-            <option value="Cristian P">Cristian P</option>
-          </select>
-          <datalist id="authorizedOperatorsList">
-            <option value="Marco G"></option>
-            <option value="Daniela C"></option>
-            <option value="Danitza R"></option>
-            <option value="Loreto R"></option>
-            <option value="Mauricio B"></option>
-            <option value="Antonio M"></option>
-            <option value="Leonardo G"></option>
-            <option value="Cristian P"></option>
-          </datalist>
-        </div>
-        <div class="pt-1 space-y-1">
-          <label for="inputLoginPassword" class="block font-semibold text-slate-200">Contraseña *</label>
-          <div class="relative">
-            <input id="inputLoginPassword" type="password" placeholder="Ingresa la contraseña de acceso" autocomplete="current-password" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 pr-10 text-white focus:outline-none focus:border-cyan-400" />
-            <button id="btnToggleLoginPwd" type="button" title="Mostrar u ocultar contraseña" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs px-1">👁️</button>
-          </div>
-        </div>
-        <p id="loginErrorMsg" class="hidden text-red-400 font-semibold"></p>
-      </div>
-
-      <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
-        <button id="btnCancelLogin" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold border border-slate-700 transition">
-          Cancelar
-        </button>
-        <button id="btnConfirmLogin" type="button" class="px-5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold shadow transition">
-          Ingresar al Sistema
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ===================== MODAL 1: PRE-REGISTRO ANTES DE SIMULAR ===================== -->
-  <div id="modalPreRegister" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-4">
-      <div class="flex items-start justify-between gap-3">
-        <div>
-          <h3 class="text-base font-bold text-white">Registro Previo de Maniobra</h3>
-          <p class="text-xs text-slate-400">Selecciona el tipo de buque y el peso por bodegas antes de iniciar la simulación.</p>
-        </div>
-        <button id="btnClosePreReg" type="button" class="text-slate-400 hover:text-white text-sm font-bold px-2 py-1">✕</button>
-      </div>
-
-      <div class="space-y-3.5 text-xs">
-        <div>
-          <label for="selectVesselType" class="block font-semibold text-slate-200 mb-1">Tipo de Buque (determina el largo / eslora) *</label>
-          <select id="selectVesselType" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-white focus:outline-none focus:border-cyan-400">
-            <option value="Granelero Coastal|110|15000">1. Granelero Coastal (Mini-Bulker) — Eslora 110 m (Menor al muelle de 139 m)</option>
-            <option value="Granelero Handysize|175|35000">2. Granelero Handysize — Eslora 175 m (+36 m sobre el muelle)</option>
-            <option value="Granelero Supramax|200|58000" selected>3. Granelero Supramax — Eslora 200 m (+61 m sobre el muelle)</option>
-            <option value="Granelero Panamax|225|75000">4. Granelero Panamax — Eslora 225 m (+86 m sobre el muelle)</option>
-          </select>
-        </div>
-
-        <!-- Suma de Bodegas para Peso Total -->
-        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <span class="font-semibold text-slate-200">Peso por Bodegas (máx. 12.000 t c/u) — Suma automática</span>
-            <span class="mono text-[11px] text-cyan-300">Peso Total = Σ Bodegas</span>
-          </div>
-          <div class="grid grid-cols-5 gap-2">
-            <div>
-              <label for="hold1" class="block text-[10px] text-slate-400 mb-0.5">Bodega 1</label>
-              <input id="hold1" type="number" min="0" max="12000" step="100" value="11000" class="hold-input w-full rounded-lg bg-slate-900 border border-slate-700 px-2 py-1.5 text-white mono text-xs" />
-            </div>
-            <div>
-              <label for="hold2" class="block text-[10px] text-slate-400 mb-0.5">Bodega 2</label>
-              <input id="hold2" type="number" min="0" max="12000" step="100" value="12000" class="hold-input w-full rounded-lg bg-slate-900 border border-slate-700 px-2 py-1.5 text-white mono text-xs" />
-            </div>
-            <div>
-              <label for="hold3" class="block text-[10px] text-slate-400 mb-0.5">Bodega 3</label>
-              <input id="hold3" type="number" min="0" max="12000" step="100" value="12000" class="hold-input w-full rounded-lg bg-slate-900 border border-slate-700 px-2 py-1.5 text-white mono text-xs" />
-            </div>
-            <div>
-              <label for="hold4" class="block text-[10px] text-slate-400 mb-0.5">Bodega 4</label>
-              <input id="hold4" type="number" min="0" max="12000" step="100" value="12000" class="hold-input w-full rounded-lg bg-slate-900 border border-slate-700 px-2 py-1.5 text-white mono text-xs" />
-            </div>
-            <div>
-              <label for="hold5" class="block text-[10px] text-slate-400 mb-0.5">Bodega 5</label>
-              <input id="hold5" type="number" min="0" max="12000" step="100" value="11000" class="hold-input w-full rounded-lg bg-slate-900 border border-slate-700 px-2 py-1.5 text-white mono text-xs" />
-            </div>
-          </div>
-          <p id="holdsLimitAlert" class="hidden text-[11px] font-bold text-red-400 bg-red-500/10 border border-red-500/40 rounded-lg px-2.5 py-1.5">
-            ⛔ No puedes avanzar: todas las bodegas deben pesar igual o menor a 12.000 toneladas.
-          </p>
-          <div class="flex items-center justify-between pt-2 border-t border-slate-800">
-            <label for="inputTotalWeight" class="font-semibold text-slate-300">Peso Total del Buque (toneladas) *</label>
-            <input id="inputTotalWeight" type="number" min="1" step="100" value="58000" readonly class="w-36 rounded-lg bg-slate-900/90 border border-cyan-500/40 px-2.5 py-1.5 text-right text-cyan-300 font-bold mono cursor-not-allowed" />
-          </div>
-        </div>
-
-        <p id="preRegErrorMsg" class="hidden text-red-400 font-semibold"></p>
-      </div>
-
-      <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
-        <button id="btnCancelPreReg" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold border border-slate-700 transition">
-          Cancelar
-        </button>
-        <button id="btnConfirmPreReg" type="button" class="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold shadow transition">
-          Confirmar y Comenzar Simulación
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ===================== MODAL 2: CIERRE DE SIMULACIÓN (GUARDAR BD / ENVIAR EXCEL CSV) ===================== -->
-  <div id="modalConfirmSave" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-4">
-      <div class="flex items-start justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-lg">
-            💾
-          </div>
-          <div>
-            <h3 class="text-base font-bold text-white">Simulación Finalizada</h3>
-            <p class="text-xs text-slate-400">Asigna un nombre al registro y elige si deseas descargar Excel, guardar en base de datos o hacer ambas acciones.</p>
-          </div>
-        </div>
-        <button id="btnCloseSaveModal" type="button" class="text-slate-400 hover:text-white text-sm font-bold px-2 py-1">✕</button>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 space-y-1">
-          <label for="inputCustomSimName" class="block font-semibold text-slate-300">Nombre de la Simulación *</label>
-          <input id="inputCustomSimName" type="text" placeholder="Ej: Maniobra Sitio 2 - Defensa 5" class="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-white mono focus:outline-none focus:border-cyan-400" />
-        </div>
-        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 space-y-1">
-          <label for="inputEmailDest" class="block font-semibold text-slate-300">Correo electrónico de destino (para enviar Excel CSV)</label>
-          <input id="inputEmailDest" type="email" placeholder="ejemplo@tgn.cl" class="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-white mono focus:outline-none focus:border-cyan-400" />
-          <p class="text-[11px] text-slate-400 pt-0.5">Solo al agregar el correo se enviará, ya que no es obligatorio.</p>
-        </div>
-      </div>
-
-      <p id="saveModalError" class="hidden text-xs text-red-400 font-semibold"></p>
-
-      <!-- Vista previa de muestras capturadas -->
-      <div class="bg-slate-950 border border-slate-800 rounded-xl max-h-48 overflow-y-auto">
-        <table class="w-full text-left border-collapse text-[11px] mono">
-          <thead class="sticky top-0 bg-slate-900 text-slate-400 border-b border-slate-800">
-            <tr>
-              <th class="py-2 px-2.5">Seg</th>
-              <th class="py-2 px-2.5 text-right">Vel Proa/Popa</th>
-              <th class="py-2 px-2.5 text-right">Dist Proa/Popa</th>
-              <th class="py-2 px-2.5 text-right">E. Dist. (kN·m)</th>
-              <th class="py-2 px-2.5">Estado</th>
-            </tr>
-          </thead>
-          <tbody id="modalPreviewBody" class="divide-y divide-slate-800/60">
-          </tbody>
-        </table>
-      </div>
-
-      <!-- Tres botones principales solicitados -->
-      <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-end gap-2.5 pt-2 border-t border-slate-800">
-        <button id="btnDownloadExcelOnly" type="button" class="px-4 py-2.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 text-xs font-bold border border-sky-500/40 transition">
-          Descargar Excel
-        </button>
-        <button id="btnSaveOnlyDb" type="button" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-bold border border-slate-600 transition">
-          Guardar en base de datos
-        </button>
-        <button id="btnDownloadAndSaveDb" type="button" class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold shadow transition">
-          Descargar Excel y guardar base de datos
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ===================== MODAL 3: AVISO SIN CONEXIÓN SUPABASE ===================== -->
-  <div id="modalNoSupabase" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-amber-500/50 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
-      <div class="flex items-start gap-3">
-        <div class="w-10 h-10 shrink-0 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-lg">
-          ⚠️
-        </div>
-        <div class="space-y-1">
-          <h3 class="text-base font-bold text-white">Sin conexión con Supabase</h3>
-          <p class="text-xs text-slate-300 leading-relaxed">
-            No se detectó conexión a internet ni enlace activo con <strong>Supabase</strong>. El botón de conexión pasó a <strong>OFF</strong> y los registros se guardarán localmente en la aplicación hasta volver a conectarse.
-          </p>
-        </div>
-      </div>
-      <div class="flex justify-end pt-2 border-t border-slate-800">
-        <button id="btnCloseNoSupabase" type="button" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition shadow">
-          Entendido
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Toast de Notificación -->
-  <div id="toastBox" class="fixed bottom-4 right-4 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 border border-cyan-500/50 text-cyan-200 text-xs font-medium shadow-2xl">
-    <span id="toastText">Listo</span>
-  </div>
-
-  <script>
-    // =========================================================================
-    // CONFIGURACIÓN DE CONEXIÓN POR CÓDIGO (SUPABASE)
-    // No se muestra en la interfaz gráfica. Pega aquí la URL y el anon key
-    // de tu proyecto en Supabase para activar el guardado en la nube.
-    // =========================================================================
-    const APP_CONNECTION_CONFIG = {
-      SUPABASE_URL: "https://mpsofjamgoqikjcykwij.supabase.co",
-      SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1wc29mamFtZ29xaWtqY3lrd2lqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM4ODQwNzgsImV4cCI6MjEwOTQ2MDA3OH0.Tmuzlg3Y9K-xp3unv_jDg91moF6862LJOawS7pUA-BE"
-    };
-
-    // Catálogo oficial de las 7 fallas del sistema (sin falla de correo)
-    const FAULT_CATALOG = [
-      {
-        code: "ERR-01",
-        category: "Conexión y Supabase",
-        title: "Fallo de conexión o credenciales inválidas",
-        cause: "URL o anon key mal configuradas en código o variables de entorno de Vercel.",
-        impact: "Los registros no llegan al servidor (HTTP 401/403) y quedan solo en memoria local."
-      },
-      {
-        code: "ERR-02",
-        category: "Conexión y Supabase",
-        title: "Rechazo por permisos RLS o desfase de columnas",
-        cause: "Política Row Level Security restrictiva o columna nueva (ej. energía cinética) no creada en registros_atraque.",
-        impact: "Supabase rechaza el lote completo (HTTP 400/403) y la maniobra no queda respaldada."
-      },
-      {
-        code: "ERR-03",
-        category: "Red en Muelle",
-        title: "Caída de internet o timeout al finalizar",
-        cause: "Pérdida de señal Wi-Fi/4G en el muelle o timeout serverless en Vercel con lotes extensos.",
-        impact: "Error de red al guardar y riesgo de pérdida del lote si no se reintenta."
-      },
-      {
-        code: "ERR-04",
-        category: "Muestreo (1 Hz)",
-        title: "Desfase o pérdida de segundos en segundo plano",
-        cause: "El navegador pausa o ralentiza setInterval(1000ms) al minimizar pestaña o bloquear pantalla.",
-        impact: "Huecos en la secuencia temporal (1 Hz) que rompen la trazabilidad continua."
-      },
-      {
-        code: "ERR-05",
-        category: "Estado y Memoria",
-        title: "Pérdida de datos por recarga accidental",
-        cause: "Refresco o cierre de pestaña antes de confirmar el guardado de una simulación en curso.",
-        impact: "Se pierde el historial temporal en RAM antes de enviarse a Supabase."
-      },
-      {
-        code: "ERR-06",
-        category: "Física y Controles",
-        title: "Alteración de distancia o datos inconsistentes",
-        cause: "Intento de simular sin usuario, peso total <= 0 o intento de modificar distancia durante la maniobra.",
-        impact: "Cálculos físicos erróneos de energía cinética o registros inválidos para auditoría."
-      },
-      {
-        code: "ERR-07",
-        category: "Alertas y Dispositivo",
-        title: "Alarma sonora bloqueada por el navegador",
-        cause: "Política de autoplay del navegador mantiene suspendido AudioContext o equipo en silencio.",
-        impact: "La alerta visual roja se muestra, pero el operador no escucha la señal sonora."
-      }
-    ];
-
-    // Lista oficial de personal autorizado para registrar simulaciones
-    const AUTHORIZED_OPERATORS = [
-      "Marco G",
-      "Daniela C",
-      "Danitza R",
-      "Loreto R",
-      "Mauricio B",
-      "Antonio M",
-      "Leonardo G",
-      "Cristian P"
-    ];
-    const AUTHORIZED_PASSWORD = "Operaciones123";
-
-    const PENDING_QUEUE_STORAGE_KEY = "atraque_naves_tgn_pending_queue_v1";
-
-    const MAX_HOLD_WEIGHT_TON = 12000;
-
-    function matchAuthorizedOperator(rawVal) {
-      const trimmed = String(rawVal || "").trim();
-      if (!trimmed) return null;
-      return AUTHORIZED_OPERATORS.find((u) => u === trimmed) || null;
-    }
-
-    function isOperatorCaseMismatch(rawVal) {
-      const trimmed = String(rawVal || "").trim();
-      if (!trimmed) return false;
-      return !matchAuthorizedOperator(trimmed) && AUTHORIZED_OPERATORS.some((u) => u.toLowerCase() === trimmed.toLowerCase());
-    }
-
-    function loadPendingQueue() {
-      try {
-        const raw = localStorage.getItem(PENDING_QUEUE_STORAGE_KEY);
-        if (!raw) return [];
-        const parsed = JSON.parse(raw);
-        return Array.isArray(parsed) ? parsed : [];
-      } catch (e) {
-        return [];
-      }
-    }
-
-    function persistPendingQueue() {
-      try {
-        localStorage.setItem(PENDING_QUEUE_STORAGE_KEY, JSON.stringify(state.pendingSupabaseQueue));
-      } catch (e) {
-        // Ignorar si el almacenamiento local está restringido
-      }
-    }
-
-    // ================== ESTADO GLOBAL DE LA APP ==================
-    const state = {
-      started: false,
-      running: false,
-      audioEnabled: true,
-      supabaseEnabled: true,
-      manualSupabaseOff: false,
-      loggedInOperator: "",
-      pendingSupabaseQueue: loadPendingQueue(),
-      initialDistanceM: 45.0,
-      distanceM: 45.0,
-      speedCms: 6.0,
-      angleDeg: 1.0,
-      maxSafeSpeedCms: 10.0,
-      warnSpeedCms: 8.0,
-      maxSafeAngleDeg: 5.0,
-      warnAngleDeg: 3.5,
-      operatorName: "",
-      vesselType: "Granelero Supramax",
-      vesselLengthM: 200,
-      totalWeightTon: 58000,
-      currentSimId: "SIM-101",
-      elapsedSeconds: 0,
-      lastSampleTimestampMs: 0,
-      currentRunSamples: [],
-      storedRows: [],
-      faultLogs: []
-    };
-
-    let sampleIntervalId = null;
-    let audioCtx = null;
-    let lastBeepTime = 0;
-
-    function showToast(msg) {
-      const box = document.getElementById("toastBox");
-      document.getElementById("toastText").textContent = msg;
-      box.classList.remove("hidden");
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => box.classList.add("hidden"), 5200);
-    }
-
-    // ================== REGISTRO DE LOGS DE FALLAS ==================
-    function registerFaultLog(code, detail) {
-      const ref = FAULT_CATALOG.find((f) => f.code === code) || {
-        code,
-        category: "Sistema",
-        title: "Falla general"
-      };
-      const nowStr = new Date().toLocaleString("es-CL", { hour12: false });
-      state.faultLogs.unshift({
-        timestamp: nowStr,
-        code: ref.code,
-        category: ref.category,
-        title: ref.title,
-        detail
-      });
-      renderFaultLogs();
-    }
-
-    function renderFaultLogs() {
-      const tbody = document.getElementById("faultLogTableBody");
-      const countEl = document.getElementById("tabLogCount");
-      const summaryEl = document.getElementById("logsSummaryBadge");
-      countEl.textContent = String(state.faultLogs.length);
-      summaryEl.textContent = `${state.faultLogs.length} eventos registrados`;
-      tbody.innerHTML = "";
-
-      if (state.faultLogs.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-500">Sin fallas registradas hasta el momento. El log está limpio.</td></tr>`;
-        return;
-      }
-
-      state.faultLogs.forEach((l) => {
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td class="py-2 px-3 text-slate-400 whitespace-nowrap">${l.timestamp}</td>
-          <td class="py-2 px-3"><span class="px-2 py-0.5 rounded bg-red-500/20 text-red-300 font-bold">${l.code}</span></td>
-          <td class="py-2 px-3 text-slate-300">${l.category}</td>
-          <td class="py-2 px-3 text-white font-semibold">${l.title}</td>
-          <td class="py-2 px-3 text-slate-300">${l.detail}</td>
-        `;
-        tbody.appendChild(tr);
-      });
-    }
-
-    function renderFaultCatalog() {
-      const tbody = document.getElementById("faultCatalogBody");
-      tbody.innerHTML = "";
-      FAULT_CATALOG.forEach((f) => {
-        const tr = document.createElement("tr");
-        tr.className = "hover:bg-slate-950/60";
-        tr.innerHTML = `
-          <td class="py-2.5 px-3 mono font-bold text-cyan-300 whitespace-nowrap">${f.code}</td>
-          <td class="py-2.5 px-3 text-slate-300 font-medium">${f.category}</td>
-          <td class="py-2.5 px-3 text-white font-semibold">${f.title}</td>
-          <td class="py-2.5 px-3 text-slate-400">${f.cause}</td>
-          <td class="py-2.5 px-3 text-slate-300">${f.impact}</td>
-        `;
-        tbody.appendChild(tr);
-      });
-    }
-
-    // ================== AUDIO DE ALERTA ==================
-    function playAlertBeep(isCritical) {
-      if (!state.audioEnabled || !state.running) return;
-      const now = performance.now();
-      const cooldown = isCritical ? 950 : 2200;
-      if (now - lastBeepTime < cooldown) return;
-      lastBeepTime = now;
-
-      try {
-        if (!audioCtx) {
-          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-          if (AudioContextClass) audioCtx = new AudioContextClass();
-        }
-        if (!audioCtx) return;
-        if (audioCtx.state === "suspended") {
-          audioCtx.resume().catch(() => {
-            registerFaultLog("ERR-07", "AudioContext suspendido por política del navegador durante alerta activa.");
-          });
-        }
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = isCritical ? "sawtooth" : "sine";
-        osc.frequency.setValueAtTime(isCritical ? 860 : 520, audioCtx.currentTime);
-        gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + (isCritical ? 0.26 : 0.15));
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + (isCritical ? 0.28 : 0.16));
-      } catch (e) {
-        registerFaultLog("ERR-07", "No se pudo reproducir la alarma sonora: " + (e.message || "bloqueo de audio"));
-      }
-    }
-
-    // ================== CÁLCULOS FÍSICOS Y ENERGÍA CINÉTICA DISTRIBUIDA ==================
-    function computeMetrics() {
-      const rad = (state.angleDeg * Math.PI) / 180;
-      const halfSpan = Math.max(20, state.vesselLengthM * 0.18);
-      const deltaD = Math.sin(rad) * halfSpan;
-
-      const distBow = Math.max(0, state.distanceM - deltaD);
-      const distStern = Math.max(0, state.distanceM + deltaD);
-
-      const angularEffect = state.angleDeg * 0.2;
-      const speedBow = Math.max(0, state.speedCms + angularEffect);
-      const speedStern = Math.max(0, state.speedCms - angularEffect);
-      const angleBow = +state.angleDeg.toFixed(2);
-      const angleStern = +(-state.angleDeg).toFixed(2);
-
-      const maxSpeed = Math.max(speedBow, speedStern);
-      const absAngle = Math.abs(state.angleDeg);
-
-      // Energía cinética total (PIANC): E = 0.5 * M(ton) * v(m/s)^2 * C  (en kN·m)
-      const vMs = maxSpeed / 100.0;
-      const piancFactor = absAngle > 3.0 ? 0.52 : 0.68;
-      const totalEnergyKnm = 0.5 * state.totalWeightTon * (vMs * vMs) * piancFactor;
-
-      // Cantidad de defensas que absorben la energía según ángulo y largo del buque (de 1 a 8 defensas)
-      let activeFenders = 4;
-      if (absAngle >= 6.0) {
-        activeFenders = 1; // Impacto concentrado (ej. Defensa N° 5)
-      } else if (absAngle >= 3.5) {
-        activeFenders = 2;
-      } else if (absAngle >= 1.5) {
-        activeFenders = 4;
-      } else {
-        activeFenders = state.vesselLengthM >= 220 ? 6 : 5;
-      }
-      const distributedEnergyKnm = totalEnergyKnm / activeFenders;
-
-      // Distribución física de energía cinética sobre las 8 defensas (D1 a D8) en el muelle de 139 m
-      const PIER_LENGTH_M = 139;
-      const fenderPositionsM = [];
-      const usableSpanM = PIER_LENGTH_M * 0.91;
-      for (let i = 0; i < 8; i++) {
-        fenderPositionsM.push(-usableSpanM / 2 + (i / 7) * usableSpanM);
-      }
-      const radAngle = (state.angleDeg * Math.PI) / 180;
-      const hullHalfContactM = Math.max(45, state.vesselLengthM * 0.46);
-      const rawWeights = [];
-      // Determinar el punto de primer contacto (proa si ángulo < 0, popa si ángulo > 0, centro D4-D5 si paralelo)
-      let contactX = 0;
-      if (absAngle >= 0.4) {
-        const contactReach = Math.min(usableSpanM / 2, hullHalfContactM * 0.88);
-        const shiftFactor = Math.min(1, absAngle / 6.0);
-        contactX = (state.angleDeg > 0 ? -1 : 1) * contactReach * (0.25 + 0.75 * shiftFactor);
-      } else {
-        contactX = 4.5; // Ligera carga nominal hacia Defensa N° 5 en atraque paralelo
-      }
-      // Dispersión espacial según ángulo (más ángulo => energía concentrada en menos defensas)
-      const sigmaM = absAngle >= 6.0 ? 14 : (absAngle >= 3.5 ? 24 : (absAngle >= 1.5 ? 36 : 52));
-      let weightSum = 0;
-      for (let i = 0; i < 8; i++) {
-        const fx = fenderPositionsM[i];
-        const inHull = Math.abs(fx) <= hullHalfContactM;
-        const distFromContact = fx - contactX;
-        const gaussian = Math.exp(-(distFromContact * distFromContact) / (2 * sigmaM * sigmaM));
-        const wFender = inHull ? gaussian : gaussian * 0.12;
-        rawWeights.push(wFender);
-        weightSum += wFender;
-      }
-      const fenderLoads = rawWeights.map((wVal, idx) => {
-        const share = weightSum > 0 ? (wVal / weightSum) : (1 / 8);
-        const sharePct = share * 100;
-        const energyKnm = totalEnergyKnm * share;
-        return {
-          index: idx,
-          id: `D${idx + 1}`,
-          share,
-          sharePct,
-          energyKnm
-        };
-      });
-      const maxSharePct = Math.max(...fenderLoads.map((f) => f.sharePct));
-      fenderLoads.forEach((f) => {
-        const rel = maxSharePct > 0 ? f.sharePct / maxSharePct : 0;
-        f.relIntensity = rel;
-        f.isPeak = rel >= 0.88;
-        f.isAffected = rel >= 0.58;
-      });
-      const topFenders = [...fenderLoads]
-        .sort((a, b) => b.sharePct - a.sharePct)
-        .filter((f, idx) => idx === 0 || f.relIntensity >= 0.65)
-        .slice(0, 3);
-
-      const speedExceeded = maxSpeed > state.maxSafeSpeedCms;
-      const angleExceeded = absAngle > state.maxSafeAngleDeg;
-      const speedWarn = !speedExceeded && maxSpeed > state.warnSpeedCms;
-      const angleWarn = !angleExceeded && absAngle > state.warnAngleDeg;
-
-      let status = "SAFE";
-      let statusLabel = "APROXIMACION_SEGURA";
-      if (speedExceeded && angleExceeded) {
-        status = "DANGER";
-        statusLabel = "ALERTA_EXCESO_VELOCIDAD_Y_ANGULO";
-      } else if (speedExceeded) {
-        status = "DANGER";
-        statusLabel = "ALERTA_EXCESO_VELOCIDAD";
-      } else if (angleExceeded) {
-        status = "DANGER";
-        statusLabel = "ALERTA_EXCESO_ANGULO";
-      } else if (speedWarn || angleWarn) {
-        status = "WARN";
-        statusLabel = "PRECAUCION";
-      }
-
-      return {
-        distBow,
-        distStern,
-        speedBow,
-        speedStern,
-        angleBow,
-        angleStern,
-        maxSpeed,
-        totalEnergyKnm,
-        distributedEnergyKnm,
-        activeFenders,
-        fenderLoads,
-        topFenders,
-        speedExceeded,
-        angleExceeded,
-        speedWarn,
-        angleWarn,
-        status,
-        statusLabel
-      };
-    }
-
-    // ================== MUESTREO 1 HZ Y CONTROL DE DISTANCIA BLOQUEADA ==================
-    function setDistanceSliderLocked(locked) {
-      const slider = document.getElementById("sliderInitialDistance");
-      const badge = document.getElementById("distanceLockBadge");
-      slider.disabled = locked;
-      if (locked) {
-        badge.textContent = "Fija durante la simulación";
-        badge.className = "text-amber-400 font-semibold";
-      } else {
-        badge.textContent = "Editable antes de iniciar";
-        badge.className = "text-emerald-400/90 font-medium";
-      }
-    }
-
-    function captureOneSecondSample() {
-      if (!state.running) return;
-      const nowMs = Date.now();
-      if (state.lastSampleTimestampMs > 0 && (nowMs - state.lastSampleTimestampMs) > 2200) {
-        registerFaultLog("ERR-04", `Desfase detectado en muestreo 1 Hz (${((nowMs - state.lastSampleTimestampMs) / 1000).toFixed(1)} s entre muestras).`);
-      }
-      state.lastSampleTimestampMs = nowMs;
-      state.elapsedSeconds += 1;
-
-      const m = computeMetrics();
-      const nowTime = new Date().toLocaleTimeString("es-CL", { hour12: false });
-
-      const sample = {
-        simulacion_id: state.currentSimId,
-        segundo: state.elapsedSeconds,
-        hora: nowTime,
-        usuario_simulador: state.operatorName,
-        tipo_buque: state.vesselType,
-        eslora_m: state.vesselLengthM,
-        peso_total_ton: state.totalWeightTon,
-        velocidad_proa_cms: +m.speedBow.toFixed(2),
-        velocidad_popa_cms: +m.speedStern.toFixed(2),
-        angulo_proa_deg: m.angleBow,
-        angulo_popa_deg: m.angleStern,
-        distancia_proa_m: +m.distBow.toFixed(2),
-        distancia_popa_m: +m.distStern.toFixed(2),
-        energia_cinetica_distribuida_knm: +m.distributedEnergyKnm.toFixed(2),
-        energia_defensa_1_knm: +m.fenderLoads[0].energyKnm.toFixed(2),
-        energia_defensa_2_knm: +m.fenderLoads[1].energyKnm.toFixed(2),
-        energia_defensa_3_knm: +m.fenderLoads[2].energyKnm.toFixed(2),
-        energia_defensa_4_knm: +m.fenderLoads[3].energyKnm.toFixed(2),
-        energia_defensa_5_knm: +m.fenderLoads[4].energyKnm.toFixed(2),
-        energia_defensa_6_knm: +m.fenderLoads[5].energyKnm.toFixed(2),
-        energia_defensa_7_knm: +m.fenderLoads[6].energyKnm.toFixed(2),
-        energia_defensa_8_knm: +m.fenderLoads[7].energyKnm.toFixed(2),
-        estado_atraque: m.statusLabel
-      };
-
-      state.currentRunSamples.push(sample);
-      document.getElementById("sampleCounterBadge").textContent = `${state.currentRunSamples.length} muestras (1 Hz)`;
-      document.getElementById("lastSampleTime").textContent = `Seg ${sample.segundo}s (${nowTime}) — ${sample.energia_cinetica_distribuida_knm} kN·m/def`;
-    }
-
-    function startSamplingTimer() {
-      if (sampleIntervalId) clearInterval(sampleIntervalId);
-      state.lastSampleTimestampMs = Date.now();
-      sampleIntervalId = setInterval(captureOneSecondSample, 1000);
-    }
-
-    function stopSamplingTimer() {
-      if (sampleIntervalId) {
-        clearInterval(sampleIntervalId);
-        sampleIntervalId = null;
-      }
-    }
-
-    function beginRegisteredSimulation() {
-      state.distanceM = state.initialDistanceM;
-      state.elapsedSeconds = 0;
-      state.currentRunSamples = [];
-      state.currentSimId = "SIM-" + String(Math.floor(100 + Math.random() * 900));
-      state.started = true;
-      state.running = true;
-
-      setDistanceSliderLocked(true);
-      updateSimStatusHeader();
-      document.getElementById("activeSessionSummary").innerHTML =
-        `Operador: <strong class="text-white">${state.operatorName}</strong> · Buque: <strong class="text-cyan-300">${state.vesselType} (${state.vesselLengthM}m · ${state.totalWeightTon.toLocaleString("es-CL")} t)</strong>`;
-
-      captureOneSecondSample();
-      startSamplingTimer();
-      showToast(`Simulación ${state.currentSimId} iniciada con distancia fija en ${state.initialDistanceM} m`);
-    }
-
-    function finishSimulationAndPromptSave() {
-      if (!state.started && state.currentRunSamples.length === 0) {
-        showToast("Primero inicia una simulación para registrar datos.");
-        return;
-      }
-      state.running = false;
-      stopSamplingTimer();
-      setDistanceSliderLocked(false);
-      updateSimStatusHeader();
-
-      if (state.currentRunSamples.length === 0) {
-        captureOneSecondSample();
-      }
-
-      document.getElementById("inputCustomSimName").value = state.currentSimId;
-      document.getElementById("saveModalError").classList.add("hidden");
-
-      const tbody = document.getElementById("modalPreviewBody");
-      tbody.innerHTML = "";
-      state.currentRunSamples.forEach((s) => {
-        const tr = document.createElement("tr");
-        const isAlert = s.estado_atraque.startsWith("ALERTA");
-        tr.innerHTML = `
-          <td class="py-1.5 px-2.5 text-slate-400">${s.segundo}s</td>
-          <td class="py-1.5 px-2.5 text-right text-cyan-300">${s.velocidad_proa_cms} / ${s.velocidad_popa_cms}</td>
-          <td class="py-1.5 px-2.5 text-right">${s.distancia_proa_m} / ${s.distancia_popa_m} m</td>
-          <td class="py-1.5 px-2.5 text-right text-indigo-300 font-semibold">${s.energia_cinetica_distribuida_knm}</td>
-          <td class="py-1.5 px-2.5 ${isAlert ? "text-red-400 font-bold" : "text-emerald-300"}">${s.estado_atraque}</td>
-        `;
-        tbody.appendChild(tr);
-      });
-
-      document.getElementById("modalConfirmSave").classList.remove("hidden");
-    }
-
-    function resetSimulationState() {
-      stopSamplingTimer();
-      state.distanceM = state.initialDistanceM;
-      state.started = false;
-      state.running = false;
-      state.elapsedSeconds = 0;
-      state.lastSampleTimestampMs = 0;
-      state.currentRunSamples = [];
-      setDistanceSliderLocked(false);
-      document.getElementById("lastSampleTime").textContent = "En espera de inicio";
-      document.getElementById("alertBanner").classList.add("hidden");
-      updateSimStatusHeader();
-    }
-
-    function updateSimStatusHeader() {
-      const badge = document.getElementById("simStateBadge");
-      const dot = document.getElementById("simStateDot");
-      const txt = document.getElementById("simStateText");
-      const ppIcon = document.getElementById("playPauseIcon");
-      const ppText = document.getElementById("playPauseText");
-      const finishBtn = document.getElementById("btnFinishSim");
-
-      if (finishBtn) {
-        finishBtn.disabled = !state.started;
-        finishBtn.className = state.started
-          ? "px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-500 hover:bg-indigo-400 text-white transition shadow flex items-center gap-1.5"
-          : "px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed flex items-center gap-1.5";
-      }
-
-      if (state.running) {
-        badge.className = "px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-bold flex items-center gap-2";
-        dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping";
-        txt.textContent = `GRABANDO (${state.currentSimId})`;
-        ppIcon.textContent = "⏸";
-        ppText.textContent = "Pausar";
-      } else {
-        badge.className = "px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs font-bold flex items-center gap-2";
-        dot.className = "w-2.5 h-2.5 rounded-full bg-amber-400";
-        txt.textContent = state.started ? "SIMULACIÓN EN PAUSA" : "LISTO PARA INICIAR";
-        ppIcon.textContent = "▶";
-        ppText.textContent = "Reanudar";
-      }
-    }
-
-    // ================== SUPABASE (ON/OFF, COLA OFFLINE Y SINCRONIZACIÓN AUTOMÁTICA) ==================
-    function hasConfiguredSupabase() {
-      return APP_CONNECTION_CONFIG.SUPABASE_URL.startsWith("https://") && APP_CONNECTION_CONFIG.SUPABASE_ANON_KEY.length > 10;
-    }
-
-    async function checkInternetConnection() {
-      if (typeof navigator !== "undefined" && navigator.onLine === false) {
-        return false;
-      }
-      if (!hasConfiguredSupabase()) {
-        return false;
-      }
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 3500);
-      try {
-        const baseUrl = APP_CONNECTION_CONFIG.SUPABASE_URL.replace(/\/$/, "");
-        const res = await fetch(`${baseUrl}/rest/v1/`, {
-          method: "GET",
-          headers: {
-            "apikey": APP_CONNECTION_CONFIG.SUPABASE_ANON_KEY,
-            "Authorization": "Bearer " + APP_CONNECTION_CONFIG.SUPABASE_ANON_KEY
-          },
-          cache: "no-store",
-          signal: controller.signal
-        });
-        clearTimeout(timeoutId);
-        return res.ok || res.status === 401 || res.status === 404;
-      } catch (err) {
-        clearTimeout(timeoutId);
-        return false;
-      }
-    }
-
-    function updateSupabaseToggleUI() {
-      const btn = document.getElementById("btnToggleSupabase");
-      const dot = document.getElementById("supaToggleDot");
-      const lbl = document.getElementById("supaToggleLabel");
-      const pendingBadge = document.getElementById("supaPendingBadge");
-      if (!btn) return;
-
-      if (state.supabaseEnabled) {
-        btn.className = "flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-xs font-bold transition";
-        dot.className = "w-2 h-2 rounded-full bg-emerald-400";
-        lbl.textContent = "Supabase: ON";
-      } else {
-        btn.className = "flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/50 text-amber-300 text-xs font-bold transition";
-        dot.className = "w-2 h-2 rounded-full bg-amber-400";
-        lbl.textContent = "Supabase: OFF";
-      }
-
-      const pendingCount = state.pendingSupabaseQueue.length;
-      if (pendingCount > 0) {
-        pendingBadge.textContent = `${pendingCount} pend.`;
-        pendingBadge.classList.remove("hidden");
-      } else {
-        pendingBadge.classList.add("hidden");
-      }
-    }
-
-    function enqueueOfflineBatch(samples, addToTable = true) {
-      state.pendingSupabaseQueue.push(samples.map((s) => ({ ...s })));
-      persistPendingQueue();
-      if (addToTable) {
-        samples.slice().reverse().forEach((s) => state.storedRows.unshift({ ...s }));
-        renderReadOnlyDataTable();
-      }
-      updateSupabaseToggleUI();
-    }
-
-    async function postBatchToSupabaseRest(samples) {
-      const endpoint = APP_CONNECTION_CONFIG.SUPABASE_URL.replace(/\/$/, "") + "/rest/v1/registros_atraque";
-      const payload = samples.map((s) => ({
-        simulacion_id: s.simulacion_id,
-        segundo: s.segundo,
-        usuario_simulador: s.usuario_simulador,
-        tipo_buque: s.tipo_buque,
-        eslora_m: s.eslora_m,
-        peso_total_ton: s.peso_total_ton,
-        velocidad_proa_cms: s.velocidad_proa_cms,
-        velocidad_popa_cms: s.velocidad_popa_cms,
-        angulo_proa_deg: s.angulo_proa_deg,
-        angulo_popa_deg: s.angulo_popa_deg,
-        distancia_proa_m: s.distancia_proa_m,
-        distancia_popa_m: s.distancia_popa_m,
-        energia_cinetica_distribuida_knm: s.energia_cinetica_distribuida_knm,
-        energia_defensa_1_knm: s.energia_defensa_1_knm ?? 0,
-        energia_defensa_2_knm: s.energia_defensa_2_knm ?? 0,
-        energia_defensa_3_knm: s.energia_defensa_3_knm ?? 0,
-        energia_defensa_4_knm: s.energia_defensa_4_knm ?? 0,
-        energia_defensa_5_knm: s.energia_defensa_5_knm ?? 0,
-        energia_defensa_6_knm: s.energia_defensa_6_knm ?? 0,
-        energia_defensa_7_knm: s.energia_defensa_7_knm ?? 0,
-        energia_defensa_8_knm: s.energia_defensa_8_knm ?? 0,
-        estado_atraque: s.estado_atraque
-      }));
-
-      const res = await fetch(endpoint, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "apikey": APP_CONNECTION_CONFIG.SUPABASE_ANON_KEY,
-          "Authorization": "Bearer " + APP_CONNECTION_CONFIG.SUPABASE_ANON_KEY,
-          "Prefer": "return=representation"
-        },
-        body: JSON.stringify(payload)
-      });
-
-      if (!res.ok) {
-        if (res.status === 401 || res.status === 403) {
-          registerFaultLog("ERR-01", `Supabase devolvió HTTP ${res.status}. Revisa credenciales o política RLS.`);
-        } else {
-          registerFaultLog("ERR-02", `Supabase rechazó el lote (HTTP ${res.status}). Verifica que exista la columna energia_cinetica_distribuida_knm.`);
-        }
-        throw new Error(`HTTP ${res.status}`);
-      }
-      return await res.json();
-    }
-
-    async function saveBatchToSupabase(samples) {
-      // Si el botón superior está en OFF, guarda localmente en cola pendiente
-      if (!state.supabaseEnabled) {
-        enqueueOfflineBatch(samples, true);
-        return { uploaded: false, queued: true };
-      }
-
-      if (hasConfiguredSupabase()) {
-        try {
-          const inserted = await postBatchToSupabaseRest(samples);
-          inserted.forEach((r) => state.storedRows.unshift(r));
-          renderReadOnlyDataTable();
-          return { uploaded: true, queued: false };
-        } catch (err) {
-          if (!String(err.message).startsWith("HTTP")) {
-            registerFaultLog("ERR-03", "Error de red o timeout al conectar con Supabase: " + err.message);
-          }
-          enqueueOfflineBatch(samples, true);
-          return { uploaded: false, queued: true };
-        }
-      } else {
-        registerFaultLog("ERR-01", "Conexión Supabase no configurada en APP_CONNECTION_CONFIG; registros en cola local.");
-        enqueueOfflineBatch(samples, true);
-        return { uploaded: false, queued: true };
-      }
-    }
-
-    async function syncPendingQueueToSupabase() {
-      if (!state.supabaseEnabled || state.pendingSupabaseQueue.length === 0) {
-        updateSupabaseToggleUI();
-        return false;
-      }
-
-      if (hasConfiguredSupabase()) {
-        const remaining = [];
-        let uploadedBatches = 0;
-        for (const batch of state.pendingSupabaseQueue) {
-          try {
-            await postBatchToSupabaseRest(batch);
-            uploadedBatches += 1;
-          } catch (err) {
-            if (!String(err.message).startsWith("HTTP")) {
-              registerFaultLog("ERR-03", "Error de red al sincronizar cola pendiente: " + err.message);
-            }
-            remaining.push(batch);
-          }
-        }
-        state.pendingSupabaseQueue = remaining;
-        persistPendingQueue();
-        updateSupabaseToggleUI();
-        if (uploadedBatches > 0 && remaining.length === 0) {
-          showToast("Se ha cargado la data en la nube exitosamente.");
-          return true;
-        }
-        if (uploadedBatches > 0 && remaining.length > 0) {
-          showToast(`Se cargaron ${uploadedBatches} lotes; quedan ${remaining.length} pendientes por error de conexión.`);
-          return true;
-        }
-        return false;
-      }
-
-      // Modo vista previa sin credenciales en código: libera cola local confirmando flujo de reconexión
-      state.pendingSupabaseQueue = [];
-      persistPendingQueue();
-      updateSupabaseToggleUI();
-      showToast("Se ha cargado la data en la nube exitosamente.");
-      return true;
-    }
-
-    async function fetchRecentThreeUsersFromSupabase() {
-      if (!state.supabaseEnabled || !hasConfiguredSupabase()) return;
-      try {
-        const endpoint = APP_CONNECTION_CONFIG.SUPABASE_URL.replace(/\/$/, "") + "/rest/v1/registros_atraque?select=*&order=id.desc&limit=1000";
-        const res = await fetch(endpoint, {
-          method: "GET",
-          headers: {
-            "apikey": APP_CONNECTION_CONFIG.SUPABASE_ANON_KEY,
-            "Authorization": "Bearer " + APP_CONNECTION_CONFIG.SUPABASE_ANON_KEY
-          },
-          cache: "no-store"
-        });
-        if (!res.ok) return;
-        const rows = await res.json();
-        if (Array.isArray(rows)) {
-          const pendingFlat = state.pendingSupabaseQueue.flat();
-          state.storedRows = [...pendingFlat, ...rows];
-          renderReadOnlyDataTable();
-        }
-      } catch (err) {
-        // Mantiene los registros locales si la consulta silenciosa falla
-      }
-    }
-
-    function filterRowsLastThreeUsers(rows) {
-      const recentUsers = [];
-      for (const r of rows) {
-        const u = String(r.usuario_simulador || "").trim();
-        if (u && !recentUsers.includes(u)) {
-          recentUsers.push(u);
-          if (recentUsers.length === 3) break;
-        }
-      }
-      if (recentUsers.length === 0) return { users: [], rows: [] };
-      const allowedSet = new Set(recentUsers);
-      return {
-        users: recentUsers,
-        rows: rows.filter((r) => allowedSet.has(String(r.usuario_simulador || "").trim()))
-      };
-    }
-
-    function renderReadOnlyDataTable() {
-      const tbody = document.getElementById("supabaseTableBody");
-      const { users: recentUsers, rows: filteredRows } = filterRowsLastThreeUsers(state.storedRows);
-      document.getElementById("totalStoredBadge").textContent = `${filteredRows.length} filas`;
-      document.getElementById("tabDataCount").textContent = String(filteredRows.length);
-      const usersBadge = document.getElementById("lastUsersBadge");
-      if (usersBadge) {
-        usersBadge.textContent = recentUsers.length > 0
-          ? `Últimos ${recentUsers.length} usuario(s): ${recentUsers.join(" · ")}`
-          : "Últimos 3 usuarios: —";
-      }
-      tbody.innerHTML = "";
-
-      if (filteredRows.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-500">No hay registros almacenados aún. Completa una simulación y guárdala para visualizar los datos aquí.</td></tr>`;
-        return;
-      }
-
-      filteredRows.forEach((r) => {
-        const isAlert = String(r.estado_atraque).startsWith("ALERTA");
-        const badge = `<span class="px-2 py-0.5 rounded ${isAlert ? "bg-red-500/25 text-red-300 font-bold" : "bg-emerald-500/20 text-emerald-300"}">${r.estado_atraque}</span>`;
-        const tr = document.createElement("tr");
-        tr.className = "hover:bg-slate-950/50";
-        tr.innerHTML = `
-          <td class="py-2 px-3 text-slate-200">${r.simulacion_id} · <strong>${r.segundo}s</strong></td>
-          <td class="py-2 px-3 text-slate-300">${r.usuario_simulador || "—"}</td>
-          <td class="py-2 px-3 text-slate-300">${r.tipo_buque || "—"} (${r.eslora_m || 0}m · ${Number(r.peso_total_ton || 0).toLocaleString("es-CL")}t)</td>
-          <td class="py-2 px-3 text-right text-cyan-300">${Number(r.velocidad_proa_cms).toFixed(2)} / ${Number(r.velocidad_popa_cms).toFixed(2)}</td>
-          <td class="py-2 px-3 text-right">${Number(r.angulo_proa_deg).toFixed(1)}° / ${Number(r.angulo_popa_deg).toFixed(1)}°</td>
-          <td class="py-2 px-3 text-right">${Number(r.distancia_proa_m).toFixed(2)} / ${Number(r.distancia_popa_m).toFixed(2)}</td>
-          <td class="py-2 px-3 text-right text-indigo-300 font-bold">${Number(r.energia_cinetica_distribuida_knm || 0).toFixed(2)}</td>
-          <td class="py-2 px-3">${badge}</td>
-        `;
-        tbody.appendChild(tr);
-      });
-    }
-
-    // ================== GENERACIÓN DE EXCEL EN FORMATO CSV Y ENVÍO POR CORREO ==================
-    function buildCsvContent(samples) {
-      const headers = [
-        "simulacion_id",
-        "segundo",
-        "usuario_simulador",
-        "tipo_buque",
-        "eslora_m",
-        "peso_total_ton",
-        "velocidad_proa_cms",
-        "velocidad_popa_cms",
-        "angulo_proa_deg",
-        "angulo_popa_deg",
-        "distancia_proa_m",
-        "distancia_popa_m",
-        "energia_cinetica_distribuida_knm",
-        "energia_defensa_1_knm",
-        "energia_defensa_2_knm",
-        "energia_defensa_3_knm",
-        "energia_defensa_4_knm",
-        "energia_defensa_5_knm",
-        "energia_defensa_6_knm",
-        "energia_defensa_7_knm",
-        "energia_defensa_8_knm",
-        "estado_atraque"
-      ];
-      const rows = samples.map((s) =>
-        [
-          `"${String(s.simulacion_id).replace(/"/g, '""')}"`,
-          s.segundo,
-          `"${String(s.usuario_simulador).replace(/"/g, '""')}"`,
-          `"${String(s.tipo_buque).replace(/"/g, '""')}"`,
-          s.eslora_m,
-          s.peso_total_ton,
-          s.velocidad_proa_cms,
-          s.velocidad_popa_cms,
-          s.angulo_proa_deg,
-          s.angulo_popa_deg,
-          s.distancia_proa_m,
-          s.distancia_popa_m,
-          s.energia_cinetica_distribuida_knm,
-          s.energia_defensa_1_knm ?? 0,
-          s.energia_defensa_2_knm ?? 0,
-          s.energia_defensa_3_knm ?? 0,
-          s.energia_defensa_4_knm ?? 0,
-          s.energia_defensa_5_knm ?? 0,
-          s.energia_defensa_6_knm ?? 0,
-          s.energia_defensa_7_knm ?? 0,
-          s.energia_defensa_8_knm ?? 0,
-          `"${s.estado_atraque}"`
-        ].join(";")
-      );
-      return "\uFEFF" + [headers.join(";"), ...rows].join("\n");
-    }
-
-    function downloadCsvFile(csvText, simName) {
-      const blob = new Blob([csvText], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      const safeName = String(simName || "simulacion_atraque").replace(/[^a-zA-Z0-9_-]/g, "_");
-      a.download = `${safeName}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    }
-
-    async function sendCsvByEmail(emailDest, simName, csvText, skipDownload = false) {
-      if (!skipDownload) {
-        downloadCsvFile(csvText, simName);
-      }
-
-      if (typeof navigator !== "undefined" && navigator.onLine === false) {
-        return { sent: false, message: "Sin internet para enviar correo; el Excel se descargó localmente." };
-      }
-
-      const apiOrigin = (window.location && window.location.origin) ? window.location.origin.replace(/\/$/, "") : "";
-      if (apiOrigin.startsWith("http://") || apiOrigin.startsWith("https://")) {
-        try {
-          const emailEndpoint = apiOrigin + "/api/enviar_csv";
-          const res = await fetch(emailEndpoint, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              correo_destino: emailDest,
-              nombre_simulacion: simName,
-              csv_contenido: csvText
-            })
-          });
-          let respData = {};
-          try { respData = await res.json(); } catch (_) {}
-
-          if (res.ok) {
-            if (respData.status === "enviado") {
-              return { sent: true, message: `Correo enviado exitosamente a ${emailDest}.` };
-            }
-            if (respData.status === "csv_descargado_sin_smtp") {
-              return { sent: false, message: "Falta configurar SMTP_USER y SMTP_PASS en Vercel o api/index.py para enviar correos." };
-            }
-            return { sent: false, message: respData.detalle || "Respuesta inesperada del servidor de correo." };
-          } else {
-            const errDetail = respData.detail || respData.detalle || `HTTP ${res.status}`;
-            return { sent: false, message: `Error al enviar correo (${res.status}): ${errDetail}` };
-          }
-        } catch (e) {
-          return { sent: false, message: "No se pudo conectar con /api/enviar_csv. Verifica que la app corra en Vercel o Python local." };
-        }
-      }
-      return { sent: false, message: "Archivo abierto en modo local (file://). Para enviar correo ejecuta desde Vercel o servidor Python." };
-    }
-
-    // ================== ACTUALIZACIÓN VISUAL DE INTERFAZ Y ALERTAS ==================
-    function updateUI(m) {
-      document.getElementById("valSpeedAvg").textContent = state.speedCms.toFixed(1);
-      document.getElementById("valSpeedBow").textContent = m.speedBow.toFixed(1) + " cm/s";
-      document.getElementById("valSpeedStern").textContent = m.speedStern.toFixed(1) + " cm/s";
-
-      document.getElementById("valDistAvg").textContent = state.distanceM.toFixed(1);
-      document.getElementById("valDistBow").textContent = m.distBow.toFixed(1) + " m";
-      document.getElementById("valDistStern").textContent = m.distStern.toFixed(1) + " m";
-
-      const sign = state.angleDeg > 0 ? "+" : "";
-      document.getElementById("valAngle").textContent = sign + state.angleDeg.toFixed(1) + "°";
-      document.getElementById("valAngleBow").textContent = (m.angleBow > 0 ? "+" : "") + m.angleBow.toFixed(1) + "°";
-      document.getElementById("valAngleStern").textContent = (m.angleStern > 0 ? "+" : "") + m.angleStern.toFixed(1) + "°";
-
-      document.getElementById("valEnergyDist").textContent = m.distributedEnergyKnm.toFixed(1);
-      document.getElementById("valEnergyTotal").textContent = `${m.totalEnergyKnm.toFixed(1)} kN·m`;
-      document.getElementById("energyDefCountPill").textContent = `En ${m.activeFenders} def.`;
-
-      const orientEl = document.getElementById("valOrientationText");
-      if (Math.abs(state.angleDeg) < 0.5) orientEl.textContent = "Paralelo (0°)";
-      else if (state.angleDeg > 0) orientEl.textContent = "Inclinado Proa";
-      else orientEl.textContent = "Inclinado Popa";
-
-      const zonePill = document.getElementById("zonePill");
-      if (state.distanceM <= 0.3) {
-        zonePill.textContent = "Contacto (0 m)";
-        zonePill.className = "text-[11px] px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 font-semibold";
-      } else if (state.distanceM < 15) {
-        zonePill.textContent = "Tramo Final";
-        zonePill.className = "text-[11px] px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 font-semibold";
-      } else {
-        zonePill.textContent = "En Aproximación";
-        zonePill.className = "text-[11px] px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 font-semibold";
-      }
-
-      const kpiSpeed = document.getElementById("kpiCardSpeed");
-      const speedPill = document.getElementById("speedStatusPill");
-      if (m.speedExceeded) {
-        kpiSpeed.className = "bg-slate-900 border border-red-500 rounded-2xl p-4 flex flex-col justify-between danger-glow";
-        speedPill.textContent = "¡Exceso Vel.!";
-        speedPill.className = "text-[11px] px-2 py-0.5 rounded-full bg-red-500/25 text-red-300 font-bold";
-      } else if (m.speedWarn) {
-        kpiSpeed.className = "bg-slate-900 border border-amber-500/60 rounded-2xl p-4 flex flex-col justify-between";
-        speedPill.textContent = "Precaución";
-        speedPill.className = "text-[11px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-semibold";
-      } else {
-        kpiSpeed.className = "bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between";
-        speedPill.textContent = "Normal (≤ 10)";
-        speedPill.className = "text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold";
-      }
-
-      const kpiAngle = document.getElementById("kpiCardAngle");
-      const anglePill = document.getElementById("angleStatusPill");
-      if (m.angleExceeded) {
-        kpiAngle.className = "bg-slate-900 border border-red-500 rounded-2xl p-4 flex flex-col justify-between danger-glow";
-        anglePill.textContent = "¡Exceso Áng.!";
-        anglePill.className = "text-[11px] px-2 py-0.5 rounded-full bg-red-500/25 text-red-300 font-bold";
-      } else if (m.angleWarn) {
-        kpiAngle.className = "bg-slate-900 border border-amber-500/60 rounded-2xl p-4 flex flex-col justify-between";
-        anglePill.textContent = "Precaución";
-        anglePill.className = "text-[11px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-semibold";
-      } else {
-        kpiAngle.className = "bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between";
-        anglePill.textContent = "Seguro (≤ 5°)";
-        anglePill.className = "text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold";
-      }
-
-      const badge = document.getElementById("globalAlertBadge");
-      const dot = document.getElementById("globalAlertDot");
-      const text = document.getElementById("globalAlertText");
-      const banner = document.getElementById("alertBanner");
-      const bannerMsg = document.getElementById("alertBannerMsg");
-      const reasonBadge = document.getElementById("alertReasonBadge");
-      const sideBox = document.getElementById("sideAlertBox");
-      const sideTitle = document.getElementById("sideAlertTitle");
-      const sideDesc = document.getElementById("sideAlertDesc");
-
-      if (m.status === "DANGER") {
-        let reasons = [];
-        if (m.speedExceeded) reasons.push(`Velocidad excesiva (${m.maxSpeed.toFixed(1)} cm/s > 10 cm/s)`);
-        if (m.angleExceeded) reasons.push(`Ángulo excesivo (${sign}${state.angleDeg.toFixed(1)}° supera ±5.0°)`);
-        const reasonText = reasons.join(" y ");
-
-        badge.className = "flex items-center gap-2 px-3 py-1.5 rounded-xl bg-red-500/20 border border-red-500 text-red-300 text-xs font-bold danger-glow";
-        dot.className = "w-2 h-2 rounded-full bg-red-500 animate-ping";
-        text.textContent = m.speedExceeded && m.angleExceeded ? "ALERTA: VELOCIDAD Y ÁNGULO" : (m.speedExceeded ? "ALERTA: EXCESO VELOCIDAD" : "ALERTA: EXCESO ÁNGULO");
-
-        banner.classList.remove("hidden");
-        bannerMsg.textContent = `¡PELIGRO EN ATRAQUE! ${reasonText}. Energía distribuida: ${m.distributedEnergyKnm.toFixed(1)} kN·m/defensa.`;
-        reasonBadge.textContent = m.speedExceeded && m.angleExceeded ? "VELOCIDAD + ÁNGULO CRÍTICOS" : (m.speedExceeded ? "EXCESO DE VELOCIDAD" : "EXCESO DE ÁNGULO");
-
-        sideBox.className = "rounded-xl p-3 border border-red-500 bg-red-500/15 text-xs space-y-1 danger-glow";
-        sideTitle.className = "font-bold text-red-300 flex items-center gap-1.5";
-        sideTitle.innerHTML = `<span>⚠️</span><span>Alerta Activa de Atraque</span>`;
-        sideDesc.textContent = reasonText + ".";
-
-        playAlertBeep(true);
-      } else if (m.status === "WARN") {
-        badge.className = "flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-500/50 text-amber-300 text-xs font-bold";
-        dot.className = "w-2 h-2 rounded-full bg-amber-400 animate-pulse";
-        text.textContent = "PRECAUCIÓN";
-        banner.classList.add("hidden");
-
-        sideBox.className = "rounded-xl p-3 border border-amber-500/50 bg-amber-500/10 text-xs space-y-1";
-        sideTitle.className = "font-bold text-amber-300 flex items-center gap-1.5";
-        sideTitle.innerHTML = `<span>⚡</span><span>Precaución: Cerca del límite</span>`;
-        sideDesc.textContent = "Velocidad o ángulo aproximándose al umbral seguro (10 cm/s / ±5°).";
-
-        playAlertBeep(false);
-      } else {
-        badge.className = "flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-semibold";
-        dot.className = "w-2 h-2 rounded-full bg-emerald-400";
-        text.textContent = "APROXIMACIÓN SEGURA";
-        banner.classList.add("hidden");
-
-        sideBox.className = "rounded-xl p-3 border border-emerald-500/30 bg-emerald-500/10 text-xs space-y-1";
-        sideTitle.className = "font-bold text-emerald-300 flex items-center gap-1.5";
-        sideTitle.innerHTML = `<span>✓</span><span>Parámetros dentro de rango</span>`;
-        sideDesc.textContent = "Velocidad (≤ 10.0 cm/s) y ángulo (≤ ±5.0°) seguros para las 8 defensas y la losa.";
-      }
-    }
-
-    // ================== CANVAS 2D (8 DEFENSAS + LÍNEAS LÁSER PROA/POPA) ==================
-    const canvas = document.getElementById("berthCanvas");
-    const ctx = canvas.getContext("2d");
-
-    function resizeCanvas() {
-      const rect = canvas.parentElement.getBoundingClientRect();
-      if (rect.width === 0 || rect.height === 0) return;
-      canvas.width = rect.width * window.devicePixelRatio;
-      canvas.height = rect.height * window.devicePixelRatio;
-      ctx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
-    }
-
-    function drawPlantView(m) {
-      const w = canvas.width / window.devicePixelRatio;
-      const h = canvas.height / window.devicePixelRatio;
-      if (w <= 0 || h <= 0) return;
-      ctx.clearRect(0, 0, w, h);
-
-      const seaGrad = ctx.createLinearGradient(0, 0, 0, h);
-      seaGrad.addColorStop(0, "#061224");
-      seaGrad.addColorStop(1, "#0b213f");
-      ctx.fillStyle = seaGrad;
-      ctx.fillRect(0, 0, w, h);
-
-      const dockY = h - 56;
-      const maxScaleM = Math.max(50, state.initialDistanceM);
-
-      // Líneas de referencia de distancia
-      ctx.strokeStyle = "rgba(56, 189, 248, 0.14)";
-      ctx.lineWidth = 1;
-      ctx.setLineDash([4, 4]);
-      let refDistances = [10, 20, 30, 40];
-      if (maxScaleM > 90) refDistances = [30, 60, 90, 120, 150].filter((d) => d <= maxScaleM);
-      else if (maxScaleM > 50) refDistances = [20, 40, 60, 80].filter((d) => d <= maxScaleM);
-
-      refDistances.forEach((dist) => {
-        const yLine = dockY - 12 - (dist / maxScaleM) * (dockY - 85);
-        ctx.beginPath();
-        ctx.moveTo(20, yLine);
-        ctx.lineTo(w - 20, yLine);
-        ctx.stroke();
-        ctx.fillStyle = "rgba(148, 163, 184, 0.6)";
-        ctx.font = "10px 'JetBrains Mono', monospace";
-        ctx.textAlign = "left";
-        ctx.fillText(`${dist} m`, 24, yLine - 4);
-      });
-      ctx.setLineDash([]);
-
-      // Escala métrica real compartida entre el muelle (139 m) y el buque (110 m a 225 m)
-      const PIER_LENGTH_M = 139;
-      const maxWorldMetersX = 250; // Espacio horizontal total para apreciar buques de hasta 225 m vs muelle de 139 m
-      const pxPerMeter = (w - 48) / maxWorldMetersX;
-      const shipCenterX = w / 2;
-
-      const dockPixelW = PIER_LENGTH_M * pxPerMeter;
-      const dockLeftX = shipCenterX - dockPixelW / 2;
-      const dockRightX = shipCenterX + dockPixelW / 2;
-
-      // Etiqueta superior de escala real (Buque vs Muelle 139 m)
-      const diffM = state.vesselLengthM - PIER_LENGTH_M;
-      const diffLabel = diffM >= 0 ? `+${diffM} m sobre el muelle` : `${diffM} m respecto al muelle`;
-      const scaleText = `Escala real: Buque ${state.vesselLengthM}m vs Muelle 139m (${diffLabel})`;
-      ctx.font = "10px 'JetBrains Mono', monospace";
-      const boxW = ctx.measureText(scaleText).width + 20;
-      ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
-      ctx.fillRect(12, 10, boxW, 22);
-      ctx.strokeStyle = "rgba(56, 189, 248, 0.35)";
-      ctx.lineWidth = 1;
-      ctx.strokeRect(12, 10, boxW, 22);
-      ctx.fillStyle = "#bae6fd";
-      ctx.textAlign = "left";
-      ctx.fillText(scaleText, 22, 24);
-
-      // Losa del muelle exactamente a escala de 139 metros
-      ctx.fillStyle = "#1e293b";
-      ctx.fillRect(dockLeftX, dockY, dockPixelW, 38);
-      ctx.strokeStyle = m.status === "DANGER" ? "#ef4444" : "#64748b";
-      ctx.lineWidth = 2;
-      ctx.strokeRect(dockLeftX, dockY, dockPixelW, 38);
-
-      // Cota métrica del muelle (139 m) debajo de la losa
-      ctx.strokeStyle = "#38bdf8";
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(dockLeftX, dockY + 46);
-      ctx.lineTo(dockRightX, dockY + 46);
-      ctx.moveTo(dockLeftX, dockY + 41);
-      ctx.lineTo(dockLeftX, dockY + 51);
-      ctx.moveTo(dockRightX, dockY + 41);
-      ctx.lineTo(dockRightX, dockY + 51);
-      ctx.stroke();
-
-      ctx.fillStyle = "#061224";
-      ctx.fillRect(shipCenterX - 52, dockY + 39, 104, 14);
-      ctx.fillStyle = "#38bdf8";
-      ctx.font = "bold 10px 'JetBrains Mono', monospace";
-      ctx.textAlign = "center";
-      ctx.fillText("MUELLE: 139 m", shipCenterX, dockY + 49);
-
-      ctx.fillStyle = "#94a3b8";
-      ctx.font = "bold 10px 'Inter', sans-serif";
-      ctx.fillText("LOSA DE HORMIGÓN (8 DEFENSAS)", shipCenterX, dockY + 29);
-
-      // Panel superior derecho dentro del canvas: Defensas más afectadas por distribución de energía cinética
-      const topSummaryText = m.topFenders
-        .map((f) => `${f.id} (${f.sharePct.toFixed(0)}% · ${f.energyKnm.toFixed(1)} kN·m)`)
-        .join(" | ");
-      const impactBoxText = `Defensas más afectadas: ${topSummaryText}`;
-      ctx.font = "bold 10px 'JetBrains Mono', monospace";
-      const impactBoxW = Math.min(w - 24, ctx.measureText(impactBoxText).width + 20);
-      const impactBoxX = Math.max(12, w - impactBoxW - 12);
-      const impactBoxY = (12 + boxW + 10 < impactBoxX) ? 10 : 36;
-      ctx.fillStyle = "rgba(15, 23, 42, 0.90)";
-      ctx.fillRect(impactBoxX, impactBoxY, impactBoxW, 22);
-      ctx.strokeStyle = m.status === "DANGER" ? "rgba(239, 68, 68, 0.75)" : "rgba(249, 115, 22, 0.65)";
-      ctx.lineWidth = 1.2;
-      ctx.strokeRect(impactBoxX, impactBoxY, impactBoxW, 22);
-      ctx.fillStyle = m.status === "DANGER" ? "#fca5a5" : "#fdba74";
-      ctx.textAlign = "left";
-      ctx.fillText(impactBoxText, impactBoxX + 10, impactBoxY + 14);
-
-      // 8 Defensas D1 a D8 distribuidas en los 139 metros del muelle (~18.4 m entre ejes)
-      // Coloreadas dinámicamente según la energía cinética que recibe cada defensa
-      const numFenders = 8;
-      const fenderMarginPx = Math.max(12, dockPixelW * 0.045);
-      const fenderSpanPx = dockPixelW - fenderMarginPx * 2;
-      const fenderStartX = dockLeftX + fenderMarginPx;
-      const fenderCoords = [];
-      for (let i = 0; i < numFenders; i++) {
-        const fx = fenderStartX + (i / (numFenders - 1)) * fenderSpanPx;
-        const fl = m.fenderLoads[i];
-        fenderCoords.push({ fx, fl });
-
-        // Color por intensidad de carga cinética recibida
-        let fColor = "#10b981";
-        let glowColor = null;
-        if (fl.isPeak) {
-          fColor = "#ef4444"; // Rojo intenso: defensa principal afectada
-          glowColor = "rgba(239, 68, 68, 0.45)";
-        } else if (fl.isAffected) {
-          fColor = "#f97316"; // Naranjo: alta concentración de energía
-          glowColor = "rgba(249, 115, 22, 0.32)";
-        } else if (fl.relIntensity >= 0.35) {
-          fColor = "#f59e0b"; // Ámbar: carga media
-        } else {
-          fColor = "#10b981"; // Verde: carga baja
-        }
-
-        // Halo térmico de concentración de energía cinética en las defensas más afectadas
-        if (glowColor) {
-          const haloR = fl.isPeak ? 22 : 16;
-          const grad = ctx.createRadialGradient(fx, dockY - 6, 2, fx, dockY - 6, haloR);
-          grad.addColorStop(0, glowColor);
-          grad.addColorStop(1, "rgba(239, 68, 68, 0)");
-          ctx.fillStyle = grad;
-          ctx.beginPath();
-          ctx.arc(fx, dockY - 6, haloR, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        // Barra vertical proporcional a la energía que absorbe esta defensa
-        const barH = Math.max(4, Math.round(fl.relIntensity * 22));
-        ctx.fillStyle = fl.isPeak ? "rgba(239, 68, 68, 0.85)" : (fl.isAffected ? "rgba(249, 115, 22, 0.75)" : "rgba(16, 185, 129, 0.45)");
-        ctx.fillRect(fx - 4, dockY - 10 - barH, 8, barH);
-
-        // Bloque de la defensa
-        ctx.fillStyle = fColor;
-        ctx.fillRect(fx - 9, dockY - 10, 18, 10);
-        ctx.strokeStyle = fl.isPeak ? "#fecaca" : "#0f172a";
-        ctx.lineWidth = fl.isPeak ? 1.8 : 1.2;
-        ctx.strokeRect(fx - 9, dockY - 10, 18, 10);
-
-        // Etiqueta D1..D8 y porcentaje de carga en defensas destacadas
-        ctx.textAlign = "center";
-        ctx.fillStyle = fl.isPeak ? "#fca5a5" : (fl.isAffected ? "#fdba74" : "#cbd5e1");
-        ctx.font = fl.isPeak ? "bold 10px 'JetBrains Mono', monospace" : "bold 9px 'JetBrains Mono', monospace";
-        ctx.fillText(`D${i + 1}`, fx, dockY + 12);
-
-        if (fl.isPeak || fl.isAffected) {
-          ctx.fillStyle = fl.isPeak ? "#fecaca" : "#fed7aa";
-          ctx.font = "bold 9px 'JetBrains Mono', monospace";
-          ctx.fillText(`${fl.sharePct.toFixed(0)}%`, fx, dockY - 13 - barH);
-        }
-      }
-
-      // Largo del buque en escala real exacta (110 m, 175 m, 200 m o 225 m)
-      const shipLength = state.vesselLengthM * pxPerMeter;
-      const shipBeam = Math.max(34, Math.min(48, (state.vesselLengthM / 200) * 42));
-      const minShipY = dockY - 10 - shipBeam / 2 - 4;
-      const maxShipY = 66;
-      const shipY = minShipY - (state.distanceM / maxScaleM) * (minShipY - maxShipY);
-      const rad = (state.angleDeg * Math.PI) / 180;
-
-      // Líneas láser montadas en el muelle de 139 m (ajustadas al ancho útil del casco)
-      const laserHalfSpan = Math.min(dockPixelW * 0.36, shipLength * 0.34);
-      const laserBowX = shipCenterX - laserHalfSpan;
-      const laserSternX = shipCenterX + laserHalfSpan;
-      const bowTargetY = shipY + Math.sin(rad) * laserHalfSpan + (shipBeam / 2) * Math.cos(rad);
-      const sternTargetY = shipY - Math.sin(rad) * laserHalfSpan + (shipBeam / 2) * Math.cos(rad);
-
-      const beamColor = m.status === "DANGER" ? "rgba(239, 68, 68, 0.95)" : (m.status === "WARN" ? "rgba(245, 158, 11, 0.9)" : "rgba(34, 211, 238, 0.85)");
-      ctx.strokeStyle = beamColor;
-      ctx.lineWidth = 2;
-      ctx.setLineDash([5, 3]);
-      ctx.beginPath();
-      ctx.moveTo(laserBowX, dockY - 11);
-      ctx.lineTo(laserBowX, bowTargetY);
-      ctx.moveTo(laserSternX, dockY - 11);
-      ctx.lineTo(laserSternX, sternTargetY);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      ctx.fillStyle = m.status === "DANGER" ? "#ef4444" : "#22d3ee";
-      ctx.beginPath();
-      ctx.arc(laserBowX, bowTargetY, 4, 0, Math.PI * 2);
-      ctx.arc(laserSternX, sternTargetY, 4, 0, Math.PI * 2);
-      ctx.fill();
-
-      const drawLaserTag = (x, y, title, distM, speedCms) => {
-        const tagW = 142;
-        const tagH = 24;
-        ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
-        ctx.fillRect(x - tagW / 2, y - tagH / 2, tagW, tagH);
-        ctx.strokeStyle = m.status === "DANGER" ? "#ef4444" : (m.status === "WARN" ? "#f59e0b" : "#06b6d4");
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(x - tagW / 2, y - tagH / 2, tagW, tagH);
-        ctx.fillStyle = m.status === "DANGER" ? "#fca5a5" : (m.status === "WARN" ? "#fde68a" : "#67e8f9");
-        ctx.font = "bold 10px 'JetBrains Mono', monospace";
-        ctx.textAlign = "center";
-        ctx.fillText(`${title}: ${distM.toFixed(1)}m | ${speedCms.toFixed(1)}cm/s`, x, y + 3.5);
-      };
-
-      drawLaserTag(laserBowX, (dockY - 11 + bowTargetY) / 2, "PROA", m.distBow, m.speedBow);
-      drawLaserTag(laserSternX, (dockY - 11 + sternTargetY) / 2, "POPA", m.distStern, m.speedStern);
-
-      // Casco del buque
-      ctx.save();
-      ctx.translate(shipCenterX, shipY);
-      ctx.rotate(-rad);
-      ctx.beginPath();
-      ctx.moveTo(-shipLength / 2, 0);
-      ctx.lineTo(-shipLength / 2 + 36, -shipBeam / 2);
-      ctx.lineTo(shipLength / 2 - 14, -shipBeam / 2);
-      ctx.lineTo(shipLength / 2, -shipBeam / 3);
-      ctx.lineTo(shipLength / 2, shipBeam / 3);
-      ctx.lineTo(shipLength / 2 - 14, shipBeam / 2);
-      ctx.lineTo(-shipLength / 2 + 36, shipBeam / 2);
-      ctx.closePath();
-
-      ctx.fillStyle = m.status === "DANGER" ? "#7f1d1d" : (m.status === "WARN" ? "#78350f" : "#1e3a8a");
-      ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = m.status === "DANGER" ? "#f87171" : (m.status === "WARN" ? "#fbbf24" : "#38bdf8");
-      ctx.stroke();
-
-      ctx.fillStyle = "rgba(15, 23, 42, 0.65)";
-      ctx.fillRect(-shipLength * 0.25, -shipBeam * 0.3, shipLength * 0.45, shipBeam * 0.6);
-      ctx.fillStyle = "#e2e8f0";
-      ctx.fillRect(shipLength * 0.26, -shipBeam * 0.34, 20, shipBeam * 0.68);
-
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "bold 11px 'Inter', sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(`${state.vesselType} (${state.vesselLengthM} m · ${(state.totalWeightTon / 1000).toFixed(1)}k t)`, 0, 4);
-      ctx.restore();
-    }
-
-    // ================== BUCLE DE ANIMACIÓN ==================
-    let lastTime = performance.now();
-    function loop(now) {
-      const dt = Math.min(0.1, (now - lastTime) / 1000);
-      lastTime = now;
-
-      if (state.running && state.distanceM > 0) {
-        state.distanceM = Math.max(0, state.distanceM - (state.speedCms / 100) * 16 * dt);
-        if (state.distanceM <= 0) {
-          state.distanceM = 0;
-          finishSimulationAndPromptSave();
-        }
-      }
-
-      const m = computeMetrics();
-      updateUI(m);
-      drawPlantView(m);
-      requestAnimationFrame(loop);
-    }
-
-    // ================== NAVEGACIÓN Y EVENTOS ==================
-    function switchTab(activeBtnId) {
-      const map = {
-        tabBtnSim: "viewSim",
-        tabBtnData: "viewData",
-        tabBtnLogs: "viewLogs",
-        tabBtnCatalog: "viewCatalog"
-      };
-      Object.keys(map).forEach((btnId) => {
-        const btn = document.getElementById(btnId);
-        const view = document.getElementById(map[btnId]);
-        if (btnId === activeBtnId) {
-          btn.className = "px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-cyan-500 text-slate-950 shadow";
-          view.classList.remove("hidden");
-        } else {
-          btn.className = "px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:text-white hover:bg-slate-800/70";
-          view.classList.add("hidden");
-        }
-      });
-      if (activeBtnId === "tabBtnSim") {
-        setTimeout(resizeCanvas, 20);
-      } else if (activeBtnId === "tabBtnData") {
-        fetchRecentThreeUsersFromSupabase();
-      }
-    }
-
-    function recalcHoldsTotal() {
-      let sum = 0;
-      const exceededNames = [];
-      document.querySelectorAll(".hold-input").forEach((inp, idx) => {
-        const val = Math.max(0, parseFloat(inp.value) || 0);
-        if (val > MAX_HOLD_WEIGHT_TON) {
-          exceededNames.push(`Bodega ${idx + 1}`);
-          inp.classList.remove("border-slate-700", "bg-slate-900", "text-white");
-          inp.classList.add("border-red-500", "bg-red-950/40", "text-red-200");
-        } else {
-          inp.classList.remove("border-red-500", "bg-red-950/40", "text-red-200");
-          inp.classList.add("border-slate-700", "bg-slate-900", "text-white");
-        }
-        sum += val;
-      });
-      document.getElementById("inputTotalWeight").value = sum;
-
-      const limitAlert = document.getElementById("holdsLimitAlert");
-      const btnConfirm = document.getElementById("btnConfirmPreReg");
-      const errEl = document.getElementById("preRegErrorMsg");
-      if (exceededNames.length > 0) {
-        if (limitAlert) {
-          limitAlert.textContent = `⛔ No puedes avanzar: todas las bodegas deben pesar igual o menor a 12.000 Ton (excedido en: ${exceededNames.join(", ")}).`;
-          limitAlert.classList.remove("hidden");
-        }
-        if (btnConfirm) {
-          btnConfirm.disabled = true;
-          btnConfirm.classList.add("opacity-40", "cursor-not-allowed");
-        }
-        if (errEl) {
-          errEl.textContent = "El peso de todas las bodegas debe ser igual o menor a 12.000 toneladas para avanzar.";
-          errEl.classList.remove("hidden");
-        }
-      } else {
-        if (limitAlert) limitAlert.classList.add("hidden");
-        if (btnConfirm) {
-          btnConfirm.disabled = false;
-          btnConfirm.classList.remove("opacity-40", "cursor-not-allowed");
-        }
-        if (errEl && errEl.textContent.includes("12.000")) {
-          errEl.classList.add("hidden");
-        }
-      }
-      return exceededNames.length === 0;
-    }
-
-    window.addEventListener("resize", resizeCanvas);
-    window.addEventListener("load", () => {
-      renderReadOnlyDataTable();
-      renderFaultLogs();
-      renderFaultCatalog();
-      updateSimStatusHeader();
-
-      let connectivityMonitorId = null;
-
-      async function handleDeviceRecoveredInternet() {
-        if (state.manualSupabaseOff) return;
-        const hasInternet = await checkInternetConnection();
-        if (!hasInternet) return;
-
-        const wasOff = !state.supabaseEnabled;
-        state.supabaseEnabled = true;
-        updateSupabaseToggleUI();
-
-        if (state.pendingSupabaseQueue.length > 0) {
-          const synced = await syncPendingQueueToSupabase();
-          if (synced) {
-            await fetchRecentThreeUsersFromSupabase();
-          }
-        } else if (wasOff) {
-          showToast("Conexión a internet recuperada. Supabase activado automáticamente (ON).");
-          await fetchRecentThreeUsersFromSupabase();
-        }
-      }
-
-      function handleDeviceLostInternet(reasonText) {
-        if (state.supabaseEnabled) {
-          state.supabaseEnabled = false;
-          updateSupabaseToggleUI();
-          registerFaultLog("ERR-03", reasonText || "Red de muelle: el dispositivo quedó sin internet. Conexión cambiada automáticamente a OFF.");
-          showToast("Sin conexión a internet. Supabase cambió a OFF; los datos se guardarán localmente.");
-        }
-      }
-
-      function startConnectivityMonitor() {
-        if (connectivityMonitorId) clearInterval(connectivityMonitorId);
-        connectivityMonitorId = setInterval(async () => {
-          if (document.getElementById("appShell").classList.contains("hidden")) return;
-          if (state.manualSupabaseOff) return;
-
-          const onlineNow = await checkInternetConnection();
-          if (!onlineNow && state.supabaseEnabled) {
-            handleDeviceLostInternet("Red de muelle: pérdida de internet detectada automáticamente. Supabase en OFF.");
-          } else if (onlineNow && !state.supabaseEnabled) {
-            await handleDeviceRecoveredInternet();
-          }
-        }, 12000);
-      }
-
-      function stopConnectivityMonitor() {
-        if (connectivityMonitorId) {
-          clearInterval(connectivityMonitorId);
-          connectivityMonitorId = null;
-        }
-      }
-
-      function refreshLoginAuthIndicator() {
-        const inp = document.getElementById("inputLoginOperator");
-        const raw = inp.value.trim();
-        const badge = document.getElementById("loginAuthBadge");
-        const sel = document.getElementById("selectLoginOperator");
-        const matched = matchAuthorizedOperator(raw);
-        inp.classList.remove("border-slate-700", "border-emerald-500", "border-red-500");
-        if (!raw) {
-          badge.textContent = "Personal permitido (8 usuarios · exacto mayús/minús)";
-          badge.className = "text-[11px] font-semibold text-slate-400";
-          inp.classList.add("border-slate-700");
-          sel.value = "";
-        } else if (matched) {
-          badge.textContent = `✓ Coincidencia exacta: ${matched}`;
-          badge.className = "text-[11px] font-bold text-emerald-400";
-          inp.classList.add("border-emerald-500");
-          sel.value = matched;
-        } else if (isOperatorCaseMismatch(raw)) {
-          badge.textContent = "✕ Revisar mayúsculas y minúsculas";
-          badge.className = "text-[11px] font-bold text-red-400";
-          inp.classList.add("border-red-500");
-          sel.value = "";
-        } else {
-          badge.textContent = "✕ Usuario no autorizado";
-          badge.className = "text-[11px] font-bold text-red-400";
-          inp.classList.add("border-red-500");
-          sel.value = "";
-        }
-      }
-
-      document.getElementById("inputLoginOperator").addEventListener("input", refreshLoginAuthIndicator);
-      document.getElementById("selectLoginOperator").addEventListener("change", (e) => {
-        document.getElementById("inputLoginOperator").value = e.target.value;
-        refreshLoginAuthIndicator();
-      });
-
-      function closeLoginModal() {
-        document.getElementById("modalLogin").classList.add("hidden");
-      }
-      document.getElementById("btnCloseLogin").addEventListener("click", closeLoginModal);
-      document.getElementById("btnCancelLogin").addEventListener("click", closeLoginModal);
-
-      document.getElementById("btnToggleLoginPwd").addEventListener("click", () => {
-        const pwdInp = document.getElementById("inputLoginPassword");
-        pwdInp.type = pwdInp.type === "password" ? "text" : "password";
-      });
-
-      // Pantalla de Bienvenida -> Abrir Login obligatorio (usuario + contraseña) antes de entrar a la App
-      document.getElementById("btnEnterApp").addEventListener("click", () => {
-        document.getElementById("loginErrorMsg").classList.add("hidden");
-        document.getElementById("inputLoginOperator").value = state.loggedInOperator || "";
-        const pwdInp = document.getElementById("inputLoginPassword");
-        pwdInp.value = "";
-        pwdInp.type = "password";
-        refreshLoginAuthIndicator();
-        document.getElementById("modalLogin").classList.remove("hidden");
-        setTimeout(() => document.getElementById("inputLoginOperator").focus(), 50);
-      });
-
-      // Confirmar Login -> Valida usuario exacto y contraseña antes de entrar a la App
-      document.getElementById("btnConfirmLogin").addEventListener("click", async () => {
-        const raw = document.getElementById("inputLoginOperator").value.trim();
-        const pwd = document.getElementById("inputLoginPassword").value;
-        const operator = matchAuthorizedOperator(raw);
-        const errEl = document.getElementById("loginErrorMsg");
-
-        if (!raw) {
-          errEl.textContent = "Debes escribir o seleccionar un usuario autorizado para ingresar.";
-          errEl.classList.remove("hidden");
-          return;
-        }
-        if (!operator) {
-          if (isOperatorCaseMismatch(raw)) {
-            errEl.textContent = "Revisa las mayúsculas y minúsculas del usuario (debe coincidir exactamente, ej. Marco G).";
-          } else {
-            errEl.textContent = "Usuario no autorizado. Solo el personal permitido puede iniciar sesión.";
-          }
-          errEl.classList.remove("hidden");
-          registerFaultLog("ERR-06", `Intento de inicio de sesión no autorizado: "${raw}".`);
-          return;
-        }
-        if (!pwd) {
-          errEl.textContent = "Debes ingresar la contraseña para iniciar sesión.";
-          errEl.classList.remove("hidden");
-          return;
-        }
-        if (pwd !== AUTHORIZED_PASSWORD) {
-          errEl.textContent = "Contraseña incorrecta. Verifica mayúsculas y minúsculas e inténtalo nuevamente.";
-          errEl.classList.remove("hidden");
-          registerFaultLog("ERR-06", `Contraseña incorrecta al intentar iniciar sesión con usuario "${operator}".`);
-          return;
-        }
-
-        errEl.classList.add("hidden");
-        state.loggedInOperator = operator;
-        state.operatorName = operator;
-        state.manualSupabaseOff = false;
-        document.getElementById("loggedInUserText").textContent = operator;
-        document.getElementById("activeSessionSummary").innerHTML = `Operador: <strong class="text-white">${operator}</strong> · Buque: <strong class="text-cyan-300">${state.vesselType} (${state.vesselLengthM} m)</strong>`;
-
-        closeLoginModal();
-        document.getElementById("welcomeScreen").classList.add("hidden");
-        document.getElementById("appShell").classList.remove("hidden");
-        switchTab("tabBtnSim");
-        resizeCanvas();
-        startConnectivityMonitor();
-
-        const hasInternet = await checkInternetConnection();
-        if (hasInternet) {
-          state.supabaseEnabled = true;
-          updateSupabaseToggleUI();
-          if (state.pendingSupabaseQueue.length > 0) {
-            await syncPendingQueueToSupabase();
-          }
-          await fetchRecentThreeUsersFromSupabase();
-        } else {
-          state.supabaseEnabled = false;
-          updateSupabaseToggleUI();
-          registerFaultLog("ERR-03", "Red de muelle: sin conexión a internet al iniciar la aplicación. Conexión con Supabase en OFF.");
-          document.getElementById("modalNoSupabase").classList.remove("hidden");
-        }
-      });
-
-      document.getElementById("inputLoginOperator").addEventListener("keydown", (e) => {
-        if (e.key === "Enter") {
-          e.preventDefault();
-          document.getElementById("inputLoginPassword").focus();
-        }
-      });
-
-      document.getElementById("inputLoginPassword").addEventListener("keydown", (e) => {
-        if (e.key === "Enter") {
-          e.preventDefault();
-          document.getElementById("btnConfirmLogin").click();
-        }
-      });
-
-      window.addEventListener("offline", () => {
-        handleDeviceLostInternet("Red de muelle: el dispositivo perdió la conexión a internet. Conexión cambiada automáticamente a OFF.");
-      });
-
-      window.addEventListener("online", () => {
-        setTimeout(() => {
-          handleDeviceRecoveredInternet();
-        }, 600);
-      });
-
-      document.getElementById("btnCloseNoSupabase").addEventListener("click", () => {
-        document.getElementById("modalNoSupabase").classList.add("hidden");
-      });
-
-      // Botón Salir (presente en todas las pestañas) -> Cierra sesión y vuelve a bienvenida
-      document.getElementById("btnExitApp").addEventListener("click", () => {
-        stopSamplingTimer();
-        stopConnectivityMonitor();
-        state.running = false;
-        state.started = false;
-        state.loggedInOperator = "";
-        state.operatorName = "";
-        document.getElementById("loggedInUserText").textContent = "Sin sesión";
-        setDistanceSliderLocked(false);
-        updateSimStatusHeader();
-        document.getElementById("alertBanner").classList.add("hidden");
-        document.getElementById("appShell").classList.add("hidden");
-        document.getElementById("welcomeScreen").classList.remove("hidden");
-      });
-
-      // Pestañas
-      ["tabBtnSim", "tabBtnData", "tabBtnLogs", "tabBtnCatalog"].forEach((id) => {
-        document.getElementById(id).addEventListener("click", () => switchTab(id));
-      });
-
-      // Sliders
-      document.getElementById("sliderSpeed").addEventListener("input", (e) => {
-        state.speedCms = parseFloat(e.target.value);
-        document.getElementById("lblSliderSpeed").textContent = state.speedCms.toFixed(1) + " cm/s";
-      });
-
-      document.getElementById("sliderAngle").addEventListener("input", (e) => {
-        state.angleDeg = parseFloat(e.target.value);
-        document.getElementById("lblSliderAngle").textContent = (state.angleDeg > 0 ? "+" : "") + state.angleDeg.toFixed(1) + "°";
-      });
-
-      document.getElementById("sliderInitialDistance").addEventListener("input", (e) => {
-        if (state.running) {
-          registerFaultLog("ERR-06", "Intento de variar distancia inicial mientras la simulación está en curso.");
-          return;
-        }
-        const val = parseFloat(e.target.value);
-        state.initialDistanceM = val;
-        state.distanceM = val;
-        document.getElementById("lblSliderInitialDistance").textContent = val + " m";
-      });
-
-      // Iniciar Simulación -> Abre Pre-Registro obligatorio
-      document.getElementById("btnStartSim").addEventListener("click", () => {
-        document.getElementById("preRegErrorMsg").classList.add("hidden");
-        document.getElementById("modalPreRegister").classList.remove("hidden");
-        recalcHoldsTotal();
-      });
-
-      // Cambiar tipo de buque actualiza referencia de bodegas (máximo 12.000 t por bodega)
-      document.getElementById("selectVesselType").addEventListener("change", (e) => {
-        const [, , refWeightStr] = e.target.value.split("|");
-        const refWeight = parseFloat(refWeightStr) || 50000;
-        const perHold = Math.min(MAX_HOLD_WEIGHT_TON, Math.round(refWeight / 5));
-        document.querySelectorAll(".hold-input").forEach((inp) => {
-          inp.value = perHold;
-        });
-        recalcHoldsTotal();
-      });
-
-      document.querySelectorAll(".hold-input").forEach((inp) => {
-        inp.addEventListener("input", recalcHoldsTotal);
-        inp.addEventListener("change", recalcHoldsTotal);
-      });
-
-      document.getElementById("btnClosePreReg").addEventListener("click", () => {
-        document.getElementById("modalPreRegister").classList.add("hidden");
-      });
-      document.getElementById("btnCancelPreReg").addEventListener("click", () => {
-        document.getElementById("modalPreRegister").classList.add("hidden");
-      });
-
-      document.getElementById("btnConfirmPreReg").addEventListener("click", () => {
-        const operator = state.loggedInOperator || state.operatorName;
-        const [vType, vLenStr] = document.getElementById("selectVesselType").value.split("|");
-        const weight = parseFloat(document.getElementById("inputTotalWeight").value);
-        const errEl = document.getElementById("preRegErrorMsg");
-
-        if (!operator) {
-          errEl.textContent = "No hay una sesión activa. Vuelve a iniciar sesión para continuar.";
-          errEl.classList.remove("hidden");
-          registerFaultLog("ERR-06", "Intento de inicio de simulación sin sesión de operador activa.");
-          return;
-        }
-        const exceededHolds = [];
-        document.querySelectorAll(".hold-input").forEach((inp, idx) => {
-          const val = parseFloat(inp.value) || 0;
-          if (val > MAX_HOLD_WEIGHT_TON) {
-            exceededHolds.push(`Bodega ${idx + 1} (${val.toLocaleString("es-CL")} t)`);
-          }
-        });
-        if (exceededHolds.length > 0) {
-          errEl.textContent = `El peso de las bodegas no puede superar 12.000 toneladas. Revisa: ${exceededHolds.join(", ")}.`;
-          errEl.classList.remove("hidden");
-          registerFaultLog("ERR-06", `Peso de bodega superior a 12.000 t: ${exceededHolds.join(", ")}.`);
-          return;
-        }
-        if (!weight || weight <= 0) {
-          errEl.textContent = "El peso total de las bodegas debe ser mayor a 0 toneladas.";
-          errEl.classList.remove("hidden");
-          registerFaultLog("ERR-06", "Peso total de bodegas inválido (<= 0 t) al intentar simular.");
-          return;
-        }
-
-        state.operatorName = operator;
-        state.vesselType = vType;
-        state.vesselLengthM = parseFloat(vLenStr) || 200;
-        state.totalWeightTon = weight;
-
-        document.getElementById("modalPreRegister").classList.add("hidden");
-        beginRegisteredSimulation();
-      });
-
-      // Pausar / Reanudar
-      document.getElementById("btnPlayPause").addEventListener("click", () => {
-        if (!state.started) {
-          document.getElementById("modalPreRegister").classList.remove("hidden");
-          return;
-        }
-        state.running = !state.running;
-        if (state.running) startSamplingTimer();
-        else stopSamplingTimer();
-        updateSimStatusHeader();
-      });
-
-      // Finalizar
-      document.getElementById("btnFinishSim").addEventListener("click", finishSimulationAndPromptSave);
-
-      // Reiniciar
-      document.getElementById("btnReset").addEventListener("click", () => {
-        stopSamplingTimer();
-        state.distanceM = state.initialDistanceM;
-        state.started = false;
-        state.running = false;
-        state.elapsedSeconds = 0;
-        state.currentRunSamples = [];
-        setDistanceSliderLocked(false);
-        document.getElementById("sampleCounterBadge").textContent = "0 muestras (1 Hz)";
-        document.getElementById("lastSampleTime").textContent = "En espera de inicio";
-        updateSimStatusHeader();
-        showToast(`Simulador reiniciado a ${state.initialDistanceM} m`);
-      });
-
-      // Inicializar estado visual del botón ON/OFF de Supabase
-      updateSupabaseToggleUI();
-
-      // Toggle ON/OFF de conexión con Supabase (OFF registra ERR-03 red de muelle; ON verifica internet y sube cola pendiente sin preguntar)
-      document.getElementById("btnToggleSupabase").addEventListener("click", async () => {
-        if (state.supabaseEnabled) {
-          state.supabaseEnabled = false;
-          state.manualSupabaseOff = true;
-          updateSupabaseToggleUI();
-          registerFaultLog("ERR-03", "Red de muelle: conexión con Supabase desconectada (OFF) por falta de internet. Datos en cola local.");
-          showToast("Supabase desconectado (OFF). Falla ERR-03 registrada; los datos se guardarán localmente hasta reconectar.");
-        } else {
-          state.manualSupabaseOff = false;
-          const hasInternet = await checkInternetConnection();
-          if (!hasInternet) {
-            state.supabaseEnabled = false;
-            updateSupabaseToggleUI();
-            registerFaultLog("ERR-03", "Red de muelle: no existe conexión a internet para reconectar con Supabase.");
-            document.getElementById("modalNoSupabase").classList.remove("hidden");
-            return;
-          }
-          state.supabaseEnabled = true;
-          updateSupabaseToggleUI();
-          if (state.pendingSupabaseQueue.length > 0) {
-            await syncPendingQueueToSupabase();
-          } else {
-            showToast("Conexión con Supabase activada (ON).");
-          }
-          await fetchRecentThreeUsersFromSupabase();
-        }
-      });
-
-      // Audio toggle
-      document.getElementById("btnToggleAudio").addEventListener("click", () => {
-        state.audioEnabled = !state.audioEnabled;
-        document.getElementById("audioIcon").textContent = state.audioEnabled ? "🔔" : "🔕";
-        showToast(state.audioEnabled ? "Alarma sonora activada" : "Alarma sonora silenciada");
-      });
-
-      // Modal Cierre 1: Descargar Excel (CSV) (y enviar por correo si se ingresó correo; si Supabase está OFF, guarda en cola local)
-      document.getElementById("btnDownloadExcelOnly").addEventListener("click", async () => {
-        const customName = document.getElementById("inputCustomSimName").value.trim() || state.currentSimId;
-        const emailDest = document.getElementById("inputEmailDest").value.trim();
-        const errEl = document.getElementById("saveModalError");
-
-        if (emailDest && !emailDest.includes("@")) {
-          errEl.textContent = "El correo ingresado no es válido; corrígelo o déjalo vacío.";
-          errEl.classList.remove("hidden");
-          return;
-        }
-
-        errEl.classList.add("hidden");
-        const batch = state.currentRunSamples.map((s) => ({ ...s, simulacion_id: customName }));
-        document.getElementById("modalConfirmSave").classList.add("hidden");
-        const csvText = buildCsvContent(batch);
-        downloadCsvFile(csvText, customName);
-
-        let extraMsg = "";
-        if (!state.supabaseEnabled) {
-          enqueueOfflineBatch(batch, true);
-          extraMsg = "Se subirá la data al momento de volver a conectarse.";
-        }
-
-        if (emailDest) {
-          const emailRes = await sendCsvByEmail(emailDest, customName, csvText, true);
-          showToast(extraMsg ? `${emailRes.message} ${extraMsg}` : `Excel descargado. ${emailRes.message}`);
-        } else if (extraMsg) {
-          showToast(`Excel descargado. ${extraMsg}`);
-        } else {
-          showToast(`Excel (CSV) de "${customName}" descargado. Simulador reiniciado.`);
-        }
-        resetSimulationState();
-      });
-
-      // Modal Cierre 2: Solo guardar en base de datos (y reinicia el simulador)
-      document.getElementById("btnSaveOnlyDb").addEventListener("click", async () => {
-        const customName = document.getElementById("inputCustomSimName").value.trim() || state.currentSimId;
-        const batch = state.currentRunSamples.map((s) => ({ ...s, simulacion_id: customName }));
-        document.getElementById("modalConfirmSave").classList.add("hidden");
-        const result = await saveBatchToSupabase(batch);
-        resetSimulationState();
-        if (result.uploaded) {
-          await fetchRecentThreeUsersFromSupabase();
-          showToast("Se ha cargado la data en la nube exitosamente.");
-        } else {
-          showToast("Se subirá la data al momento de volver a conectarse.");
-        }
-      });
-
-      // Modal Cierre 3: Descargar Excel y guardar en base de datos (si hay correo, siempre intenta enviarlo)
-      document.getElementById("btnDownloadAndSaveDb").addEventListener("click", async () => {
-        const customName = document.getElementById("inputCustomSimName").value.trim() || state.currentSimId;
-        const emailDest = document.getElementById("inputEmailDest").value.trim();
-        const errEl = document.getElementById("saveModalError");
-
-        if (emailDest && !emailDest.includes("@")) {
-          errEl.textContent = "El correo ingresado no es válido; corrígelo o déjalo vacío.";
-          errEl.classList.remove("hidden");
-          return;
-        }
-
-        errEl.classList.add("hidden");
-        const batch = state.currentRunSamples.map((s) => ({ ...s, simulacion_id: customName }));
-        document.getElementById("modalConfirmSave").classList.add("hidden");
-
-        const result = await saveBatchToSupabase(batch);
-        const csvText = buildCsvContent(batch);
-        downloadCsvFile(csvText, customName);
-
-        const cloudMsg = result.uploaded
-          ? "Se ha cargado la data en la nube exitosamente."
-          : "Se subirá la data al momento de volver a conectarse.";
-
-        if (result.uploaded) {
-          await fetchRecentThreeUsersFromSupabase();
-        }
-
-        if (emailDest) {
-          const emailRes = await sendCsvByEmail(emailDest, customName, csvText, true);
-          showToast(`${cloudMsg} ${emailRes.message}`);
-        } else {
-          showToast(`Excel descargado. ${cloudMsg}`);
-        }
-        resetSimulationState();
-      });
-
-      document.getElementById("btnCloseSaveModal").addEventListener("click", () => {
-        document.getElementById("modalConfirmSave").classList.add("hidden");
-      });
-
-      requestAnimationFrame(loop);
-    });
-  </script>
+<body class="font-sans antialiased min-h-screen">
+
+<!-- ======================================================= -->
+<!-- 1. PANTALLA DE BIENVENIDA -->
+<!-- ======================================================= -->
+<section id="welcome-screen" class="min-h-screen flex flex-col justify-between p-4 sm:p-8">
+<div class="flex justify-end">
+<button type="button" class="theme-toggle-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/90 border border-borderSoft text-xs font-semibold text-ink shadow-sm hover:shadow transition">
+<span class="theme-icon">🌙</span>
+<span class="theme-label">Modo nocturno</span>
+</button>
+</div>
+
+<div class="flex-1 flex items-center justify-center py-8">
+<div id="welcome-card" class="w-full max-w-2xl bg-white/85 backdrop-blur-md border border-white/70 rounded-3xl shadow-xl p-8 sm:p-12 text-center">
+<!-- Logo TGN original con resguardo -->
+<div class="mb-6 flex justify-center">
+<div class="tgn-logo-frame px-5 py-3">
+<img src="Logo TGN_Color.png" alt="Logo TGN - Terminal Graneles del Norte" class="tgn-logo-img h-16 sm:h-20 w-auto" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+<span class="hidden text-2xl font-bold tracking-tight text-[#1E3A5F]">TGN</span>
+</div>
+</div>
+
+<h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-ink mb-3">
+NubeDoc
+</h1>
+<p class="text-sm sm:text-base font-medium text-skyPastel-text bg-skyPastel-bg/70 inline-block px-4 py-1 rounded-full mb-5">
+Repositorio de Documentación en la Nube
+</p>
+
+<p class="text-sm sm:text-base text-inkMuted leading-relaxed max-w-xl mx-auto mb-7">
+Bienvenido a la Biblioteca Técnica de TGN. Aquí encontrarás manuales técnicos, planos, hojas de especificaciones, informes e información de mantenimiento organizados por sector para una consulta rápida y confiable.
+</p>
+
+<div class="flex flex-wrap items-center justify-center gap-3 mb-8">
+<span id="welcome-doc-count" class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-mintPastel-bg text-mintPastel-text text-xs font-semibold">
+5 documentos disponibles
+</span>
+</div>
+
+<button id="enter-library-btn" type="button" class="inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-2xl bg-skyPastel-bg text-skyPastel-text font-semibold text-sm sm:text-base shadow-sm hover:brightness-95 active:scale-[0.99] transition">
+Ingresar a la Biblioteca
+<span aria-hidden="true">→</span>
+</button>
+</div>
+</div>
+
+<div class="text-center text-xs text-inkMuted/90">
+Terminal Graneles del Norte · NubeDoc
+</div>
+</section>
+
+<!-- ======================================================= -->
+<!-- 2. PANTALLA DE REGISTRO / IDENTIFICACIÓN USUARIO TGN -->
+<!-- ======================================================= -->
+<section id="login-screen" class="hidden min-h-screen flex flex-col bg-cream">
+<header class="bg-header border-b border-headerBorder px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+<div class="flex items-center gap-3">
+<button id="login-back-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-borderSoft text-xs font-semibold text-ink hover:bg-cream transition">
+← Retroceder
+</button>
+<div class="tgn-logo-frame h-11 sm:h-12">
+<img src="Logo TGN_Color.png" alt="Logo TGN" class="tgn-logo-img h-7 sm:h-8 w-auto" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+<span class="hidden text-sm font-bold text-[#1E3A5F]">TGN</span>
+</div>
+</div>
+<button type="button" class="theme-toggle-btn inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white border border-borderSoft text-xs font-semibold text-ink hover:bg-cream transition">
+<span class="theme-icon">🌙</span>
+<span class="theme-label hidden sm:inline">Modo nocturno</span>
+</button>
+</header>
+
+<main class="flex-1 flex items-center justify-center p-4 sm:p-8">
+<div class="w-full max-w-md bg-white border border-borderSoft rounded-3xl shadow-sm p-6 sm:p-8">
+<div class="mb-6">
+<span class="inline-block px-3 py-1 rounded-full bg-lavenderPastel-bg text-lavenderPastel-text text-xs font-semibold mb-3">
+Acceso Interno
+</span>
+<h2 class="text-xl sm:text-2xl font-bold text-ink">Registro de Usuario TGN</h2>
+<p class="text-sm text-inkMuted mt-1">
+Identifícate con tu nombre y correo corporativo para ingresar y consultar la documentación.
+</p>
+</div>
+
+<form id="login-form" class="space-y-4">
+<div>
+<label for="user-name" class="block text-xs font-semibold text-ink mb-1.5">Nombre y apellido</label>
+<input id="user-name" type="text" required placeholder="Ej. Juan Pérez" class="w-full px-3.5 py-2.5 rounded-xl border border-borderSoft bg-cream text-sm text-ink focus:outline-none focus:ring-2 focus:ring-skyPastel-bg" />
+</div>
+<div>
+<label for="user-email" class="block text-xs font-semibold text-ink mb-1.5">Correo / Usuario TGN</label>
+<input id="user-email" type="email" required placeholder="nombre@tgn.cl" class="w-full px-3.5 py-2.5 rounded-xl border border-borderSoft bg-cream text-sm text-ink focus:outline-none focus:ring-2 focus:ring-skyPastel-bg" />
+</div>
+<div>
+<label for="user-area" class="block text-xs font-semibold text-ink mb-1.5">Área o cargo (opcional)</label>
+<input id="user-area" type="text" placeholder="Ej. Mantención / Operaciones" class="w-full px-3.5 py-2.5 rounded-xl border border-borderSoft bg-cream text-sm text-ink focus:outline-none focus:ring-2 focus:ring-skyPastel-bg" />
+</div>
+<button type="submit" class="w-full py-3 rounded-xl bg-skyPastel-bg text-skyPastel-text text-sm font-semibold hover:brightness-95 transition">
+Ingresar a la Biblioteca Técnica →
+</button>
+</form>
+</div>
+</main>
+</section>
+
+<!-- ======================================================= -->
+<!-- 3. HUB DE ÁREAS DOCUMENTALES Y SUBSECCIONES -->
+<!-- ======================================================= -->
+<section id="hub-screen" class="hidden min-h-screen flex flex-col bg-cream">
+<header class="bg-header border-b border-headerBorder px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-20">
+<div class="flex items-center gap-3">
+<button id="hub-back-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-borderSoft text-xs font-semibold text-ink hover:bg-cream transition">
+← Retroceder
+</button>
+<button id="hub-home-logo" type="button" title="Volver al inicio" class="tgn-logo-frame h-11 sm:h-12">
+<img src="Logo TGN_Color.png" alt="Logo TGN" class="tgn-logo-img h-7 sm:h-8 w-auto" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+<span class="hidden text-sm font-bold text-[#1E3A5F]">TGN</span>
+</button>
+<div class="hidden md:block">
+<p class="text-sm font-semibold text-ink leading-tight">NubeDoc</p>
+<p id="hub-user-badge" class="text-xs text-inkMuted leading-tight">Usuario TGN</p>
+</div>
+</div>
+
+<div class="flex items-center gap-2">
+<button id="hub-create-doc-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-mintPastel-bg text-mintPastel-text text-xs font-semibold hover:brightness-95 transition">
++ Nuevo documento
+</button>
+<button type="button" class="theme-toggle-btn inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-white border border-borderSoft text-xs font-semibold text-ink hover:bg-cream transition">
+<span class="theme-icon">🌙</span>
+<span class="theme-label hidden sm:inline">Modo nocturno</span>
+</button>
+</div>
+</header>
+
+<main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-8">
+<div class="mb-6">
+<h2 id="hub-title" class="text-2xl font-bold text-ink">Selecciona un área documental</h2>
+<p id="hub-subtitle" class="text-sm text-inkMuted mt-1">
+Elige una categoría principal para acceder a sus secciones y documentos.
+</p>
+</div>
+
+<div id="hub-note" class="hidden mb-5 px-4 py-3 rounded-2xl bg-skyPastel-bg/45 border border-skyPastel-bg text-skyPastel-text text-xs sm:text-sm"></div>
+
+<!-- Lista de áreas principales -->
+<div id="hub-main-grid" class="space-y-3"></div>
+
+<!-- Lista de subsecciones -->
+<div id="hub-sub-grid" class="hidden space-y-3"></div>
+</main>
+</section>
+
+<!-- ======================================================= -->
+<!-- 4. VISOR Y LISTADO DE DOCUMENTOS -->
+<!-- ======================================================= -->
+<section id="app-screen" class="hidden min-h-screen flex flex-col bg-cream">
+<header class="bg-header border-b border-headerBorder px-4 sm:px-6 py-3 sticky top-0 z-20">
+<div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+<div class="flex items-center gap-3">
+<button id="app-back-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-borderSoft text-xs font-semibold text-ink hover:bg-cream transition">
+← Retroceder
+</button>
+<button id="app-home-logo" type="button" title="Volver al inicio" class="tgn-logo-frame h-11 sm:h-12">
+<img src="Logo TGN_Color.png" alt="Logo TGN" class="tgn-logo-img h-7 sm:h-8 w-auto" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+<span class="hidden text-sm font-bold text-[#1E3A5F]">TGN</span>
+</button>
+<div class="hidden lg:block">
+<p class="text-sm font-semibold text-ink leading-tight">NubeDoc</p>
+<p id="doc-counter" class="text-xs text-inkMuted leading-tight">0 documentos</p>
+</div>
+</div>
+
+<!-- Buscador -->
+<div class="flex-1 min-w-[200px] max-w-md">
+<input id="search-input" type="search" placeholder="Buscar por nombre, código o etiqueta..." class="w-full px-3.5 py-2 rounded-xl border border-borderSoft bg-white text-sm text-ink focus:outline-none focus:ring-2 focus:ring-skyPastel-bg" />
+</div>
+
+<!-- Modo apertura y acciones -->
+<div class="flex items-center gap-2">
+<div class="hidden sm:inline-flex items-center p-1 rounded-xl bg-white border border-borderSoft text-xs font-semibold">
+<button id="mode-tab-btn" type="button" class="px-2.5 py-1 rounded-lg transition">Nueva pestaña ↗</button>
+<button id="mode-inline-btn" type="button" class="px-2.5 py-1 rounded-lg transition">Misma página</button>
+</div>
+<button id="app-create-doc-btn" type="button" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-mintPastel-bg text-mintPastel-text text-xs font-semibold hover:brightness-95 transition">
++ Nuevo
+</button>
+<button type="button" class="theme-toggle-btn inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-white border border-borderSoft text-xs font-semibold text-ink hover:bg-cream transition" title="Cambiar modo diurno/nocturno">
+<span class="theme-icon">🌙</span>
+</button>
+</div>
+</div>
+</header>
+
+<main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex flex-col lg:flex-row gap-6">
+<!-- Columna izquierda: filtros y listado -->
+<div class="flex-1 min-w-0">
+<!-- Chips de categoría -->
+<div id="category-chips" class="flex items-center gap-2 overflow-x-auto pb-2 mb-4"></div>
+
+<!-- Barra de filtros en cascada -->
+<div class="bg-white border border-borderSoft rounded-2xl p-4 mb-5 shadow-sm">
+<div class="flex items-center justify-between gap-2 mb-3">
+<p class="text-xs font-semibold uppercase tracking-wide text-inkMuted">Filtros por parámetros (en cascada)</p>
+<button id="clear-filters-btn" type="button" class="text-xs font-semibold text-skyPastel-text hover:underline">
+Limpiar filtros
+</button>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+<div>
+<label for="filter-sector" class="block text-xs font-medium text-inkMuted mb-1">Equipo o sector</label>
+<select id="filter-sector" class="w-full px-3 py-2 rounded-xl border border-borderSoft bg-cream text-xs sm:text-sm text-ink focus:outline-none focus:ring-2 focus:ring-skyPastel-bg">
+<option value="Todos">Todos</option>
+</select>
+</div>
+<div>
+<label for="filter-type" class="block text-xs font-medium text-inkMuted mb-1">Tipo de documento</label>
+<select id="filter-type" class="w-full px-3 py-2 rounded-xl border border-borderSoft bg-cream text-xs sm:text-sm text-ink focus:outline-none focus:ring-2 focus:ring-skyPastel-bg">
+<option value="Todos">Todos</option>
+</select>
+</div>
+<div>
+<label for="filter-part" class="block text-xs font-medium text-inkMuted mb-1">Parte del equipo o sector</label>
+<select id="filter-part" class="w-full px-3 py-2 rounded-xl border border-borderSoft bg-cream text-xs sm:text-sm text-ink focus:outline-none focus:ring-2 focus:ring-skyPastel-bg">
+<option value="Todos">Todos</option>
+</select>
+</div>
+</div>
+</div>
+
+<!-- Lista de documentos -->
+<div id="document-list" class="space-y-3"></div>
+
+<!-- Estado vacío -->
+<div id="empty-state" class="hidden text-center py-14 bg-white border border-borderSoft rounded-2xl">
+<p class="text-base font-semibold text-ink">No se encontraron documentos</p>
+<p class="text-sm text-inkMuted mt-1">Prueba ajustando el texto de búsqueda o limpiando los filtros.</p>
+</div>
+</div>
+
+<!-- Columna derecha: panel de vista previa -->
+<aside id="preview-overlay" class="hidden w-full lg:w-[420px] shrink-0">
+<div class="bg-white border border-borderSoft rounded-2xl shadow-sm sticky top-20 overflow-hidden flex flex-col max-h-[82vh]">
+<div class="px-4 py-3 bg-header border-b border-headerBorder flex items-center justify-between gap-2">
+<h3 id="preview-title" class="text-sm font-semibold text-ink truncate">Vista previa</h3>
+<button id="close-preview-btn" type="button" class="w-7 h-7 rounded-lg bg-white border border-borderSoft text-ink text-xs font-bold hover:bg-cream transition">✕</button>
+</div>
+
+<div class="px-4 py-2.5 border-b border-borderSoft flex items-center justify-between gap-2">
+<button id="preview-open-tab-btn" type="button" class="px-3 py-1.5 rounded-lg bg-skyPastel-bg text-skyPastel-text text-xs font-semibold hover:brightness-95 transition">
+Abrir en pestaña nueva ↗
+</button>
+<div class="flex items-center gap-1">
+<button id="zoom-out-btn" type="button" class="px-2 py-1 rounded-md border border-borderSoft text-xs font-semibold text-ink hover:bg-cream">−</button>
+<span id="zoom-level" class="text-xs font-mono text-inkMuted w-10 text-center">100%</span>
+<button id="zoom-in-btn" type="button" class="px-2 py-1 rounded-md border border-borderSoft text-xs font-semibold text-ink hover:bg-cream">+</button>
+</div>
+</div>
+
+<div class="p-4 overflow-auto flex-1 bg-cream/60">
+<div id="preview-sheet" class="bg-white border border-borderSoft rounded-xl p-5 shadow-sm origin-top-left transition-transform duration-150">
+<p id="preview-meta" class="text-xs font-mono text-inkMuted mb-2"></p>
+<h4 id="preview-doc-heading" class="text-lg font-bold text-ink mb-3"></h4>
+<p id="preview-summary" class="text-sm text-inkMuted leading-relaxed mb-4"></p>
+<div id="preview-tags" class="flex flex-wrap gap-2 text-xs"></div>
+<div id="preview-drive-note" class="hidden mt-4 p-3 rounded-xl bg-skyPastel-bg/40 text-skyPastel-text text-xs">
+Este documento está enlazado a Google Drive. Usa <strong>"Abrir en pestaña nueva ↗"</strong> para ver el archivo original completo.
+</div>
+</div>
+</div>
+
+<div class="px-4 py-3 border-t border-borderSoft flex items-center justify-between gap-2 text-xs text-inkMuted">
+<span id="preview-footer-info">—</span>
+<button id="preview-download-btn" type="button" class="px-3 py-1.5 rounded-lg bg-mintPastel-bg text-mintPastel-text font-semibold hover:brightness-95 transition">
+Descargar copia
+</button>
+</div>
+</div>
+</aside>
+</main>
+</section>
+
+<!-- ======================================================= -->
+<!-- 5. PANTALLA DE CREACIÓN DE NUEVO DOCUMENTO -->
+<!-- ======================================================= -->
+<section id="create-screen" class="hidden min-h-screen flex flex-col bg-cream">
+<header class="bg-header border-b border-headerBorder px-4 sm:px-6 py-3 flex items-center justify-between gap-3 sticky top-0 z-20">
+<div class="flex items-center gap-3">
+<button id="create-back-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-borderSoft text-xs font-semibold text-ink hover:bg-cream transition">
+← Retroceder
+</button>
+<div class="tgn-logo-frame h-11 sm:h-12">
+<img src="Logo TGN_Color.png" alt="Logo TGN" class="tgn-logo-img h-7 sm:h-8 w-auto" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+<span class="hidden text-sm font-bold text-[#1E3A5F]">TGN</span>
+</div>
+</div>
+<button type="button" class="theme-toggle-btn inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-borderSoft text-xs font-semibold text-ink hover:bg-cream transition">
+<span class="theme-icon">🌙</span>
+<span class="theme-label hidden sm:inline">Modo nocturno</span>
+</button>
+</header>
+
+<main class="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 py-8">
+<div class="bg-white border border-borderSoft rounded-3xl p-6 sm:p-8 shadow-sm">
+<div class="mb-6">
+<span class="inline-block px-3 py-1 rounded-full bg-mintPastel-bg text-mintPastel-text text-xs font-semibold mb-2">
+Nuevo registro · Google Drive + Sheets
+</span>
+<h2 class="text-2xl font-bold text-ink">Crear nuevo documento</h2>
+<p class="text-sm text-inkMuted mt-1">
+Completa los datos para registrar el documento y guardarlo en la nube.
+</p>
+</div>
+
+<form id="create-doc-form" class="space-y-4">
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+<div>
+<label for="new-doc-code" class="block text-xs font-semibold text-ink mb-1">Código correlativo automático</label>
+<input id="new-doc-code" type="text" readonly required placeholder="Se genera automáticamente" class="w-full px-3.5 py-2.5 rounded-xl border border-borderSoft bg-header/60 text-sm text-ink font-mono font-semibold cursor-not-allowed" />
+</div>
+<div>
+<label for="new-doc-format" class="block text-xs font-semibold text-ink mb-1">Formato (detectado automáticamente)</label>
+<input id="new-doc-format" type="text" readonly value="PDF" class="w-full px-3.5 py-2.5 rounded-xl border border-borderSoft bg-header/60 text-sm text-ink font-mono font-semibold cursor-not-allowed" />
+</div>
+</div>
+
+<div>
+<label for="new-doc-title" class="block text-xs font-semibold text-ink mb-1">Título del documento *</label>
+<input id="new-doc-title" type="text" required placeholder="Ej. Manual de Operación Cinta CT-01" class="w-full px-3.5 py-2.5 rounded-xl border border-borderSoft bg-cream text-sm text-ink" />
+</div>
+
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+<div>
+<label for="new-doc-area" class="block text-xs font-semibold text-ink mb-1">Área documental *</label>
+<select id="new-doc-area" class="w-full px-3.5 py-2.5 rounded-xl border border-borderSoft bg-cream text-sm text-ink"></select>
+</div>
+<div>
+<label for="new-doc-category" class="block text-xs font-semibold text-ink mb-1">Subsección *</label>
+<select id="new-doc-category" class="w-full px-3.5 py-2.5 rounded-xl border border-borderSoft bg-cream text-sm text-ink"></select>
+</div>
+</div>
+
+<div id="tech-fields-group" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+<div>
+<label for="new-doc-sector" class="block text-xs font-semibold text-ink mb-1">Equipo o sector *</label>
+<input id="new-doc-sector" type="text" required placeholder="Ej. Cinta CT-01" class="w-full px-3.5 py-2.5 rounded-xl border border-borderSoft bg-cream text-sm text-ink" />
+</div>
+<div>
+<label for="new-doc-type" class="block text-xs font-semibold text-ink mb-1">Tipo de documento *</label>
+<input id="new-doc-type" type="text" required placeholder="Ej. Manual" class="w-full px-3.5 py-2.5 rounded-xl border border-borderSoft bg-cream text-sm text-ink" />
+</div>
+<div>
+<label for="new-doc-part" class="block text-xs font-semibold text-ink mb-1">Parte del equipo *</label>
+<input id="new-doc-part" type="text" required placeholder="Ej. Motriz" class="w-full px-3.5 py-2.5 rounded-xl border border-borderSoft bg-cream text-sm text-ink" />
+</div>
+</div>
+
+<div>
+<label for="new-doc-summary" class="block text-xs font-semibold text-ink mb-1">Descripción / Resumen</label>
+<textarea id="new-doc-summary" rows="3" placeholder="Breve descripción del contenido del documento..." class="w-full px-3.5 py-2.5 rounded-xl border border-borderSoft bg-cream text-sm text-ink"></textarea>
+</div>
+
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+<div>
+<label for="new-doc-file" class="block text-xs font-semibold text-ink mb-1">Adjuntar archivo (opcional)</label>
+<input id="new-doc-file" type="file" class="w-full px-3 py-2 rounded-xl border border-borderSoft bg-cream text-xs text-ink" />
+</div>
+<div>
+<label for="new-doc-link" class="block text-xs font-semibold text-ink mb-1">O enlace de Google Drive (opcional)</label>
+<input id="new-doc-link" type="url" placeholder="https://drive.google.com/..." class="w-full px-3.5 py-2.5 rounded-xl border border-borderSoft bg-cream text-sm text-ink" />
+</div>
+</div>
+
+<div class="pt-3 flex items-center justify-end gap-3">
+<button id="cancel-create-btn" type="button" class="px-4 py-2.5 rounded-xl bg-white border border-borderSoft text-sm font-semibold text-ink hover:bg-cream transition">
+Cancelar
+</button>
+<button type="submit" class="px-6 py-2.5 rounded-xl bg-mintPastel-bg text-mintPastel-text text-sm font-semibold hover:brightness-95 transition">
+Guardar documento
+</button>
+</div>
+</form>
+</div>
+</main>
+</section>
+
+<!-- Toast de notificaciones -->
+<div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-3 rounded-2xl bg-ink text-white text-xs sm:text-sm font-medium shadow-lg transition-opacity"></div>
+
+<script>
+// =========================================================
+// CONFIGURACIÓN GOOGLE APPS SCRIPT (Drive + Sheets)
+// =========================================================
+const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbzK4fzvdmWMgv84BHcnnO1UI8aao9MuG0kW32iVuyMAvZn_PjKKUhD0jqV6xBG3yCbPLw/exec';
+
+// =========================================================
+// ESTRUCTURA DE ÁREAS Y SUBSECCIONES
+// =========================================================
+const HUB_SECTIONS = [
+{
+id: 'biblioteca-tecnica',
+title: 'Biblioteca técnica',
+description: 'Planos, manuales, catálogos técnicos y documentación de equipos.',
+note: 'En Biblioteca técnica encontrarás documentación como planos, manuales, hojas de especificaciones e información de mantenimiento.',
+colorClass: 'bg-skyPastel-bg text-skyPastel-text',
+subitems: ['Terminal Descarga', 'Terminal Embarque', 'Bodega IM', 'Infraestructura'],
+},
+];
+
+// =========================================================
+// DOCUMENTOS DE EJEMPLO (Respaldo si Sheets está vacío)
+// =========================================================
+const DOCUMENTS = [
+{ id: 1, code: 'TEC-TD-001', title: 'Manual de Operación Cinta CT-01', category: 'Terminal Descarga', format: 'PDF', size: '4.2 MB', updated: '12 Nov 2026', sector: 'Cinta CT-01', docType: 'Manual', part: 'Motriz', summary: 'Manual técnico de operación, mantenimiento preventivo y ajustes de la unidad motriz en Terminal Descarga.', badgeColor: 'bg-skyPastel-bg text-skyPastel-text', driveUrl: '' },
+{ id: 2, code: 'TEC-TD-002', title: 'Plano Eléctrico Tablero CT-01', category: 'Terminal Descarga', format: 'DWG', size: '6.8 MB', updated: '04 Nov 2026', sector: 'Cinta CT-01', docType: 'Plano', part: 'Control Eléctrico', summary: 'Esquema unifilar y planos de control eléctrico del tablero principal de Cinta CT-01.', badgeColor: 'bg-skyPastel-bg text-skyPastel-text', driveUrl: '' },
+{ id: 3, code: 'TEC-TE-001', title: 'Manual Shiploader SL-01', category: 'Terminal Embarque', format: 'PDF', size: '8.5 MB', updated: '28 Oct 2026', sector: 'Shiploader', docType: 'Manual', part: 'Pluma / Telescopio', summary: 'Guía de operación y mantenimiento del sistema de levante y extensión telescópica del Shiploader.', badgeColor: 'bg-skyPastel-bg text-skyPastel-text', driveUrl: '' },
+{ id: 4, code: 'TEC-BM-001', title: 'Plano Estructural Bodega IM', category: 'Bodega IM', format: 'PDF', size: '5.1 MB', updated: '19 Oct 2026', sector: 'Bodega IM', docType: 'Plano', part: 'Techumbre', summary: 'Planos de planta y elevación estructural de la Bodega IM.', badgeColor: 'bg-skyPastel-bg text-skyPastel-text', driveUrl: '' },
+{ id: 5, code: 'TEC-IN-001', title: 'Informe Inspección Muelle Norte', category: 'Infraestructura', format: 'PDF', size: '3.4 MB', updated: '02 Oct 2026', sector: 'Muelle', docType: 'Informe', part: 'Pilotes', summary: 'Resultados de inspección estructural y recomendaciones de mantenimiento preventivo en muelle.', badgeColor: 'bg-skyPastel-bg text-skyPastel-text', driveUrl: '' },
+];
+
+// Estado de la app
+let openMode = 'tab'; // 'tab' | 'inline'
+let activeCategory = 'Todos';
+let selectedDoc = null;
+let currentZoom = 100;
+let lastScreenBeforeCreate = 'hub';
+let activeHubSection = null;
+
+// Referencias DOM
+const elWelcome = document.getElementById('welcome-screen');
+const elLogin = document.getElementById('login-screen');
+const elHub = document.getElementById('hub-screen');
+const elApp = document.getElementById('app-screen');
+const elCreate = document.getElementById('create-screen');
+
+const elWelcomeDocCount = document.getElementById('welcome-doc-count');
+const elHubUserBadge = document.getElementById('hub-user-badge');
+const elHubTitle = document.getElementById('hub-title');
+const elHubSubtitle = document.getElementById('hub-subtitle');
+const elHubNote = document.getElementById('hub-note');
+const elHubMainGrid = document.getElementById('hub-main-grid');
+const elHubSubGrid = document.getElementById('hub-sub-grid');
+
+const elSearch = document.getElementById('search-input');
+const elModeTabBtn = document.getElementById('mode-tab-btn');
+const elModeInlineBtn = document.getElementById('mode-inline-btn');
+const elCategoryChips = document.getElementById('category-chips');
+const elFilterSector = document.getElementById('filter-sector');
+const elFilterType = document.getElementById('filter-type');
+const elFilterPart = document.getElementById('filter-part');
+const elClearFiltersBtn = document.getElementById('clear-filters-btn');
+const elDocList = document.getElementById('document-list');
+const elDocCounter = document.getElementById('doc-counter');
+const elEmptyState = document.getElementById('empty-state');
+
+const elPreviewOverlay = document.getElementById('preview-overlay');
+const elPreviewTitle = document.getElementById('preview-title');
+const elPreviewMeta = document.getElementById('preview-meta');
+const elPreviewHeading = document.getElementById('preview-doc-heading');
+const elPreviewSummary = document.getElementById('preview-summary');
+const elPreviewTags = document.getElementById('preview-tags');
+const elPreviewDriveNote = document.getElementById('preview-drive-note');
+const elPreviewFooter = document.getElementById('preview-footer-info');
+const elPreviewSheet = document.getElementById('preview-sheet');
+const elZoomLevel = document.getElementById('zoom-level');
+
+const elCreateDocForm = document.getElementById('create-doc-form');
+const elNewDocArea = document.getElementById('new-doc-area');
+const elNewDocCategory = document.getElementById('new-doc-category');
+
+// Utilidad de Toast
+let toastTimer = null;
+function showToast(msg) {
+const toast = document.getElementById('toast');
+toast.textContent = msg;
+toast.classList.remove('hidden');
+clearTimeout(toastTimer);
+toastTimer = setTimeout(() => toast.classList.add('hidden'), 3200);
+}
+
+// Navegación entre pantallas
+function showOnly(target) {
+[elWelcome, elLogin, elHub, elApp, elCreate].forEach((el) => el.classList.add('hidden'));
+target.classList.remove('hidden');
+window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// Tema diurno / nocturno
+function applyTheme(isDark) {
+document.body.classList.toggle('dark-mode', isDark);
+document.querySelectorAll('.theme-icon').forEach((el) => (el.textContent = isDark ? '☀️' : '🌙'));
+document.querySelectorAll('.theme-label').forEach((el) => (el.textContent = isDark ? 'Modo diurno' : 'Modo nocturno'));
+localStorage.setItem('nubedoc_theme', isDark ? 'dark' : 'light');
+}
+applyTheme(localStorage.getItem('nubedoc_theme') === 'dark');
+document.querySelectorAll('.theme-toggle-btn').forEach((btn) => {
+btn.addEventListener('click', () => applyTheme(!document.body.classList.contains('dark-mode')));
+});
+
+// Usuario TGN
+function getSavedUser() {
+try {
+return JSON.parse(localStorage.getItem('nubedoc_tgn_user') || 'null');
+} catch {
+return null;
+}
+}
+
+// Eventos de Bienvenida y Login
+document.getElementById('enter-library-btn').addEventListener('click', () => {
+const user = getSavedUser();
+if (user && user.name) {
+elHubUserBadge.textContent = `${user.name} · ${user.email}`;
+openHub();
+} else {
+showOnly(elLogin);
+}
+});
+
+document.getElementById('login-back-btn').addEventListener('click', () => showOnly(elWelcome));
+
+document.getElementById('login-form').addEventListener('submit', (e) => {
+e.preventDefault();
+const user = {
+name: document.getElementById('user-name').value.trim(),
+email: document.getElementById('user-email').value.trim(),
+area: document.getElementById('user-area').value.trim(),
+};
+localStorage.setItem('nubedoc_tgn_user', JSON.stringify(user));
+elHubUserBadge.textContent = `${user.name} · ${user.email}`;
+showToast(`Bienvenido, ${user.name}`);
+openHub();
+});
+
+// HUB de subsecciones de Biblioteca técnica
+function openHub() {
+renderHubSubitems(HUB_SECTIONS[0]);
+showOnly(elHub);
+}
+
+function renderHubSubitems(section) {
+activeHubSection = section;
+elHubTitle.textContent = section.title;
+elHubSubtitle.textContent = 'Selecciona una subsección para ver su documentación.';
+if (section.note) {
+elHubNote.textContent = section.note;
+elHubNote.classList.remove('hidden');
+} else {
+elHubNote.classList.add('hidden');
+}
+
+elHubMainGrid.classList.add('hidden');
+elHubSubGrid.classList.remove('hidden');
+
+elHubSubGrid.innerHTML = section.subitems.map((sub) => {
+const count = DOCUMENTS.filter((d) => d.category === sub).length;
+return `
+<button type="button" data-sub="${sub}" class="w-full text-left bg-white border border-borderSoft rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-4 hover:shadow-md hover:border-skyPastel-bg transition">
+<div class="flex items-center gap-4 min-w-0">
+<div class="w-10 h-10 rounded-xl ${section.colorClass} flex items-center justify-center font-semibold text-xs shrink-0">
+DOC
+</div>
+<div class="min-w-0">
+<h3 class="text-base font-semibold text-ink">${sub}</h3>
+<p class="text-xs text-inkMuted">${count} documento${count === 1 ? '' : 's'} registrado${count === 1 ? '' : 's'}</p>
+</div>
+</div>
+<span class="text-inkMuted font-semibold shrink-0">→</span>
+</button>
+`;
+}).join('');
+
+elHubSubGrid.querySelectorAll('button[data-sub]').forEach((btn) => {
+btn.addEventListener('click', () => openDocumentsView(btn.dataset.sub));
+});
+}
+
+document.getElementById('hub-back-btn').addEventListener('click', () => showOnly(elWelcome));
+document.getElementById('hub-home-logo').addEventListener('click', () => showOnly(elWelcome));
+document.getElementById('app-home-logo').addEventListener('click', () => showOnly(elWelcome));
+document.getElementById('app-back-btn').addEventListener('click', () => {
+if (activeHubSection) {
+renderHubSubitems(activeHubSection);
+showOnly(elHub);
+} else {
+openHub();
+}
+});
+
+// Abrir vista de documentos
+function openDocumentsView(category = 'Todos') {
+activeCategory = category;
+elSearch.value = '';
+elFilterSector.value = 'Todos';
+elFilterType.value = 'Todos';
+elFilterPart.value = 'Todos';
+elPreviewOverlay.classList.add('hidden');
+populateParameterFilters();
+renderCategoryChips();
+renderDocuments();
+showOnly(elApp);
+}
+
+// Chips de categoría
+function renderCategoryChips() {
+const cats = ['Todos', ...new Set(DOCUMENTS.map((d) => d.category))];
+elCategoryChips.innerHTML = cats
+.map((c) => {
+const active = c === activeCategory;
+const cls = active
+? 'bg-skyPastel-bg text-skyPastel-text border-skyPastel-bg'
+: 'bg-white text-inkMuted border-borderSoft hover:text-ink';
+return `<button type="button" data-cat="${c}" class="px-3.5 py-1.5 rounded-full border text-xs font-semibold whitespace-nowrap transition ${cls}">${c}</button>`;
+})
+.join('');
+
+elCategoryChips.querySelectorAll('button[data-cat]').forEach((btn) => {
+btn.addEventListener('click', () => {
+activeCategory = btn.dataset.cat;
+elFilterSector.value = 'Todos';
+elFilterType.value = 'Todos';
+elFilterPart.value = 'Todos';
+populateParameterFilters();
+renderCategoryChips();
+renderDocuments();
+});
+});
+}
+
+// Filtros en cascada
+function fillSelectOptions(selectEl, values, currentVal) {
+const unique = [...new Set(values.filter(Boolean))].sort();
+const options = ['Todos', ...unique];
+selectEl.innerHTML = options.map((v) => `<option value="${v}">${v}</option>`).join('');
+selectEl.value = options.includes(currentVal) ? currentVal : 'Todos';
+}
+
+function populateParameterFilters() {
+const baseDocs = activeCategory === 'Todos'
+? DOCUMENTS
+: DOCUMENTS.filter((d) => d.category === activeCategory);
+
+const selSector = elFilterSector.value || 'Todos';
+const selType = elFilterType.value || 'Todos';
+const selPart = elFilterPart.value || 'Todos';
+
+const forSector = baseDocs.filter(
+(d) => (selType === 'Todos' || d.docType === selType) && (selPart === 'Todos' || d.part === selPart)
+);
+const forType = baseDocs.filter(
+(d) => (selSector === 'Todos' || d.sector === selSector) && (selPart === 'Todos' || d.part === selPart)
+);
+const forPart = baseDocs.filter(
+(d) => (selSector === 'Todos' || d.sector === selSector) && (selType === 'Todos' || d.docType === selType)
+);
+
+fillSelectOptions(elFilterSector, forSector.map((d) => d.sector), selSector);
+fillSelectOptions(elFilterType, forType.map((d) => d.docType), selType);
+fillSelectOptions(elFilterPart, forPart.map((d) => d.part), selPart);
+}
+
+[elFilterSector, elFilterType, elFilterPart].forEach((el) => {
+el.addEventListener('change', () => {
+populateParameterFilters();
+renderDocuments();
+});
+});
+
+elClearFiltersBtn.addEventListener('click', () => {
+elSearch.value = '';
+elFilterSector.value = 'Todos';
+elFilterType.value = 'Todos';
+elFilterPart.value = 'Todos';
+populateParameterFilters();
+renderDocuments();
+});
+
+elSearch.addEventListener('input', renderDocuments);
+
+// Selector modo apertura
+function updateModeButtons() {
+if (openMode === 'tab') {
+elModeTabBtn.className = 'px-2.5 py-1 rounded-lg bg-skyPastel-bg text-skyPastel-text transition';
+elModeInlineBtn.className = 'px-2.5 py-1 rounded-lg text-inkMuted hover:text-ink transition';
+} else {
+elModeInlineBtn.className = 'px-2.5 py-1 rounded-lg bg-skyPastel-bg text-skyPastel-text transition';
+elModeTabBtn.className = 'px-2.5 py-1 rounded-lg text-inkMuted hover:text-ink transition';
+}
+}
+elModeTabBtn.addEventListener('click', () => {
+openMode = 'tab';
+updateModeButtons();
+});
+elModeInlineBtn.addEventListener('click', () => {
+openMode = 'inline';
+updateModeButtons();
+});
+
+// Abrir documento en nueva pestaña (Drive real o respaldo)
+function openDocInNewTab(doc) {
+if (doc.driveUrl && /^https?:\/\//i.test(doc.driveUrl)) {
+window.open(doc.driveUrl, '_blank', 'noopener,noreferrer');
+showToast(`Abriendo "${doc.title}" desde Google Drive`);
+return;
+}
+const htmlContent = `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>${doc.title}</title></head><body style="font-family:Inter,sans-serif;background:#FBF9F6;color:#1F242D;padding:40px;max-width:720px;margin:auto;"><div style="background:#fff;border:1px solid #E6E2EC;border-radius:16px;padding:32px;box-shadow:0 2px 10px rgba(0,0,0,0.06);"><p style="font-size:12px;color:#5A6270;margin:0 0 8px;">${doc.code} · ${doc.category} · ${doc.format} (${doc.size})</p><h1 style="margin:0 0 16px;font-size:24px;">${doc.title}</h1><p style="line-height:1.6;color:#5A6270;">${doc.summary}</p><hr style="border:none;border-top:1px solid #E6E2EC;margin:24px 0;"><p style="font-size:13px;color:#5A6270;">Actualizado el ${doc.updated}.</p></div></body></html>`;
+const blob = new Blob([htmlContent], { type: 'text/html' });
+const url = URL.createObjectURL(blob);
+window.open(url, '_blank', 'noopener,noreferrer');
+showToast(`Abriendo "${doc.title}" en nueva pestaña`);
+}
+
+// Vista previa integrada
+function openInlinePreview(doc) {
+selectedDoc = doc;
+currentZoom = 100;
+elZoomLevel.textContent = '100%';
+elPreviewSheet.style.transform = 'scale(1)';
+
+elPreviewTitle.textContent = `Vista previa: ${doc.code}`;
+elPreviewMeta.textContent = `${doc.code} · ${doc.format} · ${doc.size}`;
+elPreviewHeading.textContent = doc.title;
+elPreviewSummary.textContent = doc.summary || 'Sin descripción adicional.';
+elPreviewFooter.textContent = `Actualizado: ${doc.updated || '—'}`;
+elPreviewTags.innerHTML = [
+`<span class="px-2.5 py-1 rounded-full ${doc.badgeColor} font-semibold">${doc.category}</span>`,
+`<span class="px-2.5 py-1 rounded-full bg-cream border border-borderSoft text-inkMuted">${doc.sector}</span>`,
+`<span class="px-2.5 py-1 rounded-full bg-cream border border-borderSoft text-inkMuted">${doc.docType}</span>`,
+`<span class="px-2.5 py-1 rounded-full bg-cream border border-borderSoft text-inkMuted">${doc.part}</span>`,
+].join('');
+
+elPreviewDriveNote.classList.toggle('hidden', !(doc.driveUrl && /^https?:\/\//i.test(doc.driveUrl)));
+elPreviewOverlay.classList.remove('hidden');
+}
+
+document.getElementById('close-preview-btn').addEventListener('click', () => elPreviewOverlay.classList.add('hidden'));
+document.getElementById('preview-open-tab-btn').addEventListener('click', () => {
+if (selectedDoc) openDocInNewTab(selectedDoc);
+});
+document.getElementById('zoom-in-btn').addEventListener('click', () => {
+currentZoom = Math.min(150, currentZoom + 10);
+elZoomLevel.textContent = `${currentZoom}%`;
+elPreviewSheet.style.transform = `scale(${currentZoom / 100})`;
+});
+document.getElementById('zoom-out-btn').addEventListener('click', () => {
+currentZoom = Math.max(70, currentZoom - 10);
+elZoomLevel.textContent = `${currentZoom}%`;
+elPreviewSheet.style.transform = `scale(${currentZoom / 100})`;
+});
+document.getElementById('preview-download-btn').addEventListener('click', () => {
+if (selectedDoc) showToast(`Descargando copia de "${selectedDoc.code}"...`);
+});
+
+// Renderizar listado de documentos
+function renderDocuments() {
+const q = elSearch.value.trim().toLowerCase();
+const selSector = elFilterSector.value;
+const selType = elFilterType.value;
+const selPart = elFilterPart.value;
+
+const filtered = DOCUMENTS.filter((doc) => {
+const matchCat = activeCategory === 'Todos' || doc.category === activeCategory;
+const matchSector = selSector === 'Todos' || doc.sector === selSector;
+const matchType = selType === 'Todos' || doc.docType === selType;
+const matchPart = selPart === 'Todos' || doc.part === selPart;
+const matchQ =
+!q ||
+doc.title.toLowerCase().includes(q) ||
+doc.code.toLowerCase().includes(q) ||
+doc.category.toLowerCase().includes(q) ||
+doc.sector.toLowerCase().includes(q);
+return matchCat && matchSector && matchType && matchPart && matchQ;
+});
+
+elDocCounter.textContent = `${filtered.length} documento${filtered.length === 1 ? '' : 's'}`;
+
+if (filtered.length === 0) {
+elDocList.innerHTML = '';
+elEmptyState.classList.remove('hidden');
+return;
+}
+
+elEmptyState.classList.add('hidden');
+elDocList.innerHTML = filtered
+.map(
+(doc) => `
+<article class="bg-white border border-borderSoft rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:shadow-sm transition">
+<div class="flex items-start gap-3.5 min-w-0">
+<div class="w-11 h-11 rounded-xl ${doc.badgeColor} flex items-center justify-center font-mono text-xs font-bold shrink-0">
+${doc.format}
+</div>
+<div class="min-w-0">
+<h3 class="text-sm sm:text-base font-semibold text-ink truncate">${doc.title}</h3>
+<p class="text-xs text-inkMuted font-mono mt-0.5">${doc.code} · ${doc.size} · ${doc.updated}</p>
+<div class="flex flex-wrap items-center gap-1.5 mt-2">
+<span class="px-2 py-0.5 rounded-full ${doc.badgeColor} text-[11px] font-semibold">${doc.category}</span>
+<span class="px-2 py-0.5 rounded-full bg-cream border border-borderSoft text-inkMuted text-[11px]">${doc.sector}</span>
+<span class="px-2 py-0.5 rounded-full bg-cream border border-borderSoft text-inkMuted text-[11px]">${doc.docType}</span>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+<button type="button" data-action="open" data-id="${doc.id}" class="px-3.5 py-2 rounded-xl bg-skyPastel-bg text-skyPastel-text text-xs font-semibold hover:brightness-95 transition">
+${openMode === 'tab' ? 'Abrir ↗' : 'Ver aquí'}
+</button>
+<button type="button" data-action="secondary" data-id="${doc.id}" class="px-3 py-2 rounded-xl bg-white border border-borderSoft text-ink text-xs font-semibold hover:bg-cream transition">
+${openMode === 'tab' ? 'Vista previa' : 'Pestaña ↗'}
+</button>
+</div>
+</article>
+`
+)
+.join('');
+
+elDocList.querySelectorAll('button[data-action]').forEach((btn) => {
+btn.addEventListener('click', () => {
+const doc = DOCUMENTS.find((d) => d.id === Number(btn.dataset.id));
+if (!doc) return;
+const isPrimary = btn.dataset.action === 'open';
+const shouldOpenTab = (openMode === 'tab' && isPrimary) || (openMode === 'inline' && !isPrimary);
+if (shouldOpenTab) openDocInNewTab(doc);
+else openInlinePreview(doc);
+});
+});
+}
+
+// Pantalla de creación de documento
+const CODE_PREFIX_MAP = {
+'Terminal Descarga': 'TEC-TD',
+'Terminal Embarque': 'TEC-TE',
+'Bodega IM': 'TEC-BM',
+'Infraestructura': 'TEC-IN',
+};
+
+const elTechFieldsGroup = document.getElementById('tech-fields-group');
+const elNewDocCode = document.getElementById('new-doc-code');
+const elNewDocFormat = document.getElementById('new-doc-format');
+const elNewDocFile = document.getElementById('new-doc-file');
+const elNewDocSector = document.getElementById('new-doc-sector');
+const elNewDocType = document.getElementById('new-doc-type');
+const elNewDocPart = document.getElementById('new-doc-part');
+
+function generateNextCode(category) {
+const prefix = CODE_PREFIX_MAP[category] || 'DOC-GEN';
+const escaped = prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const regex = new RegExp(`^${escaped}-(\\d+)$`, 'i');
+let maxNum = 0;
+DOCUMENTS.forEach((doc) => {
+const match = String(doc.code || '').trim().match(regex);
+if (match) {
+const num = parseInt(match[1], 10);
+if (num > maxNum) maxNum = num;
+}
+});
+return `${prefix}-${String(maxNum + 1).padStart(3, '0')}`;
+}
+
+function detectFileFormat(fileName) {
+if (!fileName || !fileName.includes('.')) return 'PDF';
+const ext = fileName.split('.').pop().toLowerCase();
+const map = {
+pdf: 'PDF',
+xls: 'XLSX',
+xlsx: 'XLSX',
+xlsm: 'XLSX',
+csv: 'CSV',
+doc: 'DOCX',
+docx: 'DOCX',
+ppt: 'PPTX',
+pptx: 'PPTX',
+dwg: 'DWG',
+dxf: 'DWG',
+jpg: 'IMG',
+jpeg: 'IMG',
+png: 'IMG',
+webp: 'IMG',
+gif: 'IMG',
+txt: 'TXT',
+zip: 'ZIP',
+rar: 'RAR',
+};
+return map[ext] || ext.toUpperCase().slice(0, 4);
+}
+
+function updateCreateDynamicFields() {
+const isTech = elNewDocArea.value === 'biblioteca-tecnica';
+elTechFieldsGroup.classList.toggle('hidden', !isTech);
+[elNewDocSector, elNewDocType, elNewDocPart].forEach((input) => {
+input.required = isTech;
+if (!isTech) input.value = '';
+});
+elNewDocCode.value = generateNextCode(elNewDocCategory.value);
+}
+
+function populateCreateAreaSelects() {
+elNewDocArea.innerHTML = HUB_SECTIONS.map((s) => `<option value="${s.id}">${s.title}</option>`).join('');
+updateCreateSubcategories();
+}
+function updateCreateSubcategories() {
+const sec = HUB_SECTIONS.find((s) => s.id === elNewDocArea.value) || HUB_SECTIONS[0];
+elNewDocCategory.innerHTML = sec.subitems.map((sub) => `<option value="${sub}">${sub}</option>`).join('');
+updateCreateDynamicFields();
+}
+elNewDocArea.addEventListener('change', updateCreateSubcategories);
+elNewDocCategory.addEventListener('change', () => {
+elNewDocCode.value = generateNextCode(elNewDocCategory.value);
+});
+elNewDocFile.addEventListener('change', () => {
+const f = elNewDocFile.files && elNewDocFile.files[0];
+elNewDocFormat.value = f ? detectFileFormat(f.name) : 'PDF';
+});
+
+function openCreateScreen(from) {
+lastScreenBeforeCreate = from;
+elCreateDocForm.reset();
+elNewDocFormat.value = 'PDF';
+populateCreateAreaSelects();
+showOnly(elCreate);
+}
+
+document.getElementById('hub-create-doc-btn').addEventListener('click', () => openCreateScreen('hub'));
+document.getElementById('app-create-doc-btn').addEventListener('click', () => openCreateScreen('app'));
+document.getElementById('create-back-btn').addEventListener('click', () => showOnly(lastScreenBeforeCreate === 'app' ? elApp : elHub));
+document.getElementById('cancel-create-btn').addEventListener('click', () => showOnly(lastScreenBeforeCreate === 'app' ? elApp : elHub));
+
+elCreateDocForm.addEventListener('submit', async (e) => {
+e.preventDefault();
+const areaSec = HUB_SECTIONS.find((s) => s.id === elNewDocArea.value) || HUB_SECTIONS[0];
+const isTech = areaSec.id === 'biblioteca-tecnica';
+const fileObj = elNewDocFile.files && elNewDocFile.files[0];
+const fileSize = fileObj ? `${(fileObj.size / (1024 * 1024)).toFixed(1)} MB` : '1.0 MB';
+const today = new Date().toLocaleDateString('es-CL', { day: '2-digit', month: 'short', year: 'numeric' });
+const nextId = DOCUMENTS.reduce((max, d) => Math.max(max, d.id), 0) + 1;
+
+const submitBtn = elCreateDocForm.querySelector('button[type="submit"]');
+const originalBtnText = submitBtn.textContent;
+submitBtn.disabled = true;
+submitBtn.textContent = 'Guardando en Google Drive...';
+
+const newDoc = {
+id: nextId,
+code: generateNextCode(elNewDocCategory.value),
+title: document.getElementById('new-doc-title').value.trim(),
+category: elNewDocCategory.value,
+format: elNewDocFormat.value || 'PDF',
+size: fileSize,
+updated: today,
+badgeColor: areaSec.colorClass,
+sector: isTech ? elNewDocSector.value.trim() : areaSec.title,
+docType: isTech ? elNewDocType.value.trim() : elNewDocCategory.value,
+part: isTech ? elNewDocPart.value.trim() : 'General',
+summary: document.getElementById('new-doc-summary').value.trim(),
+driveUrl: document.getElementById('new-doc-link').value.trim(),
+};
+
+if (fileObj && fileObj.size > 25 * 1024 * 1024) {
+showToast('El archivo supera el límite recomendado de 25 MB para subir vía web.');
+submitBtn.disabled = false;
+submitBtn.textContent = originalBtnText;
+return;
+}
+
+let filePayload = {};
+if (fileObj) {
+try {
+const base64Data = await new Promise((resolve, reject) => {
+const reader = new FileReader();
+reader.onload = () => resolve(String(reader.result).split(',')[1] || '');
+reader.onerror = reject;
+reader.readAsDataURL(fileObj);
+});
+filePayload = {
+fileData: base64Data,
+fileName: fileObj.name,
+mimeType: fileObj.type || 'application/octet-stream',
+};
+} catch (err) {
+console.error('Error leyendo archivo:', err);
+}
+}
+
+try {
+await fetch(GAS_API_URL, {
+method: 'POST',
+mode: 'no-cors',
+headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+body: JSON.stringify({ ...newDoc, ...filePayload }),
+});
+showToast(`Documento "${newDoc.code}" enviado a Google Drive`);
+setTimeout(async () => {
+await loadDocumentsFromCloud();
+if (!DOCUMENTS.some((d) => d.code === newDoc.code)) {
+setTimeout(() => loadDocumentsFromCloud(), 4000);
+}
+}, 4000);
+} catch (err) {
+console.warn('No se pudo conectar con Google Apps Script:', err);
+showToast(`Guardado localmente (sin conexión a Drive): "${newDoc.code}"`);
+} finally {
+submitBtn.disabled = false;
+submitBtn.textContent = originalBtnText;
+}
+
+DOCUMENTS.unshift(newDoc);
+elWelcomeDocCount.textContent = `${DOCUMENTS.length} documentos disponibles`;
+openDocumentsView(newDoc.category);
+});
+
+// Sincronización inicial con Google Sheets
+async function loadDocumentsFromCloud() {
+try {
+const res = await fetch(GAS_API_URL);
+const json = await res.json();
+if (json && json.status === 'ok' && Array.isArray(json.data) && json.data.length > 0) {
+const cloudDocs = json.data.map((row, idx) => ({
+id: Number(row.id) || idx + 1,
+code: String(row.code || ''),
+title: String(row.title || 'Sin título'),
+category: String(row.category || 'General'),
+format: String(row.format || 'PDF'),
+size: String(row.size || '—'),
+updated: String(row.updated || ''),
+sector: String(row.sector || 'General'),
+docType: String(row.docType || 'Documento'),
+part: String(row.part || 'General'),
+summary: String(row.summary || ''),
+driveUrl: String(row.driveUrl || ''),
+badgeColor: String(row.badgeColor || 'bg-skyPastel-bg text-skyPastel-text'),
+}));
+DOCUMENTS.splice(0, DOCUMENTS.length, ...cloudDocs);
+elWelcomeDocCount.textContent = `${DOCUMENTS.length} documentos disponibles`;
+populateParameterFilters();
+renderCategoryChips();
+renderDocuments();
+showToast(`Sincronizado con Google Drive (${DOCUMENTS.length} docs)`);
+}
+} catch (err) {
+console.warn('Usando documentos de ejemplo (error al conectar con Sheets):', err);
+}
+}
+
+// Inicialización
+elWelcomeDocCount.textContent = `${DOCUMENTS.length} documentos disponibles`;
+populateParameterFilters();
+updateModeButtons();
+loadDocumentsFromCloud();
+</script>
 </body>
 </html>
